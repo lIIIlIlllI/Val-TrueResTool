@@ -1,0 +1,386 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="app_title" xml:space="preserve">
+    <value>VAL-TrueRes - メインディスプレイ解像度切替</value>
+  </data>
+  <data name="reading_info" xml:space="preserve">
+    <value>メインディスプレイ情報を読み込み中...</value>
+  </data>
+  <data name="row_native" xml:space="preserve">
+    <value>ネイティブ</value>
+  </data>
+  <data name="row_overscan" xml:space="preserve">
+    <value>過剰スキャン</value>
+  </data>
+  <data name="row_43" xml:space="preserve">
+    <value>4:3</value>
+  </data>
+  <data name="row_other" xml:space="preserve">
+    <value>その他</value>
+  </data>
+  <data name="row_custom" xml:space="preserve">
+    <value>カスタム</value>
+  </data>
+  <data name="row_add_custom" xml:space="preserve">
+    <value>カスタム追加</value>
+  </data>
+  <data name="btn_add_custom" xml:space="preserve">
+    <value>カスタムに追加</value>
+  </data>
+  <data name="hint_right_click" xml:space="preserve">
+    <value>（右クリックでこの枠をクリア）</value>
+  </data>
+  <data name="chk_manual" xml:space="preserve">
+    <value>リフレッシュレートを手動指定（未チェック = 自動検出）</value>
+  </data>
+  <data name="btn_install" xml:space="preserve">
+    <value>インストール &amp; ショートカット作成</value>
+  </data>
+  <data name="red_desc" xml:space="preserve">
+    <value>説明：既定では、各解像度でディスプレイが対応する最高リフレッシュレートを自動検出します。自動検出がおかしい場合（0ヘルツ (Hz) 表示や切り替え失敗など）は、上の「リフレッシュレートを手動指定」にチェックを入れ、数値（例：360）を入力してください。その後、すべての解像度ボタンは入力したリフレッシュレートを使用します。</value>
+  </data>
+  <data name="default_display" xml:space="preserve">
+    <value>（既定のディスプレイ）</value>
+  </data>
+  <data name="info_current" xml:space="preserve">
+    <value>メインディスプレイ: {0}  現在: {1} x {2} @ {3}ヘルツ (Hz)</value>
+  </data>
+  <data name="info_read_failed" xml:space="preserve">
+    <value>メインディスプレイ: {0}  現在設定の読み取りに失敗</value>
+  </data>
+  <data name="slot_empty" xml:space="preserve">
+    <value>未設定</value>
+  </data>
+  <data name="msg_slot_empty_click" xml:space="preserve">
+    <value>カスタム枠 {0} は空です。下に入力して「カスタムに追加」を押してください。</value>
+  </data>
+  <data name="msg_slot_cleared" xml:space="preserve">
+    <value>カスタム枠 {0} をクリアしました（以前: {1}）。</value>
+  </data>
+  <data name="msg_saved" xml:space="preserve">
+    <value>保存しました。</value>
+  </data>
+  <data name="msg_save_failed" xml:space="preserve">
+    <value>警告：save_custom_res.json の保存に失敗：{0}</value>
+  </data>
+  <data name="msg_added" xml:space="preserve">
+    <value>カスタム {0}x{1} を追加しました。</value>
+  </data>
+  <data name="msg_write_ok" xml:space="preserve">
+    <value>save_custom_res.json に書き込んで保存しました。</value>
+  </data>
+  <data name="msg_write_failed" xml:space="preserve">
+    <value>警告：save_custom_res.json への書き込みに失敗（プログラムフォルダが読み取り専用の可能性）：{0}</value>
+  </data>
+  <data name="msg_slots_full" xml:space="preserve">
+    <value>カスタム枠がいっぱいです（3 件）。右クリックでいずれかをクリアしてから再追加してください。</value>
+  </data>
+  <data name="msg_clear_empty" xml:space="preserve">
+    <value>カスタム枠 {0} は元々空なので、クリアする必要はありません。</value>
+  </data>
+  <data name="rc_found_mode" xml:space="preserve">
+    <value>一致するモード {0}x{1} @ {2}ヘルツ (Hz) を発見（{3}）</value>
+  </data>
+  <data name="rc_manual_hz" xml:space="preserve">
+    <value>手動 {0}ヘルツ (Hz)</value>
+  </data>
+  <data name="rc_auto_hz" xml:space="preserve">
+    <value>最高リフレッシュレートを自動検出</value>
+  </data>
+  <data name="rc_forced" xml:space="preserve">
+    <value>{0}x{1} の対応モードが見つからないため、強制的に適用（{2}、{3}）</value>
+  </data>
+  <data name="rc_wh_only" xml:space="preserve">
+    <value>幅/高さのみ</value>
+  </data>
+  <data name="rc_read_fail" xml:space="preserve">
+    <value>現在のディスプレイ設定を読み取れないため、切り替えできません。</value>
+  </data>
+  <data name="rc_result" xml:space="preserve">
+    <value>[{0}] {1} -&gt; {2}</value>
+  </data>
+  <data name="rc_success" xml:space="preserve">
+    <value>成功 (DISP_CHANGE_SUCCESSFUL)</value>
+  </data>
+  <data name="rc_restart" xml:space="preserve">
+    <value>再起動が必要 (DISP_CHANGE_RESTART)</value>
+  </data>
+  <data name="rc_badmode" xml:space="preserve">
+    <value>未対応のディスプレイモード (DISP_CHANGE_BADMODE)</value>
+  </data>
+  <data name="rc_badflags" xml:space="preserve">
+    <value>データ不正 (DISP_CHANGE_BADFLAGS)</value>
+  </data>
+  <data name="rc_badparam" xml:space="preserve">
+    <value>無効なパラメータ (DISP_CHANGE_BADPARAM)</value>
+  </data>
+  <data name="rc_failed" xml:space="preserve">
+    <value>失敗、元の設定に戻しました (DISP_CHANGE_FAILED)</value>
+  </data>
+  <data name="rc_notapplied" xml:space="preserve">
+    <value>実際には適用されず (DISP_CHANGE_NOTAPPLIED)</value>
+  </data>
+  <data name="rc_unknown" xml:space="preserve">
+    <value>未知の返りコード {0}</value>
+  </data>
+  <data name="btn_ok" xml:space="preserve">
+    <value>了解した</value>
+  </data>
+  <data name="step_init" xml:space="preserve">
+    <value>初期化</value>
+  </data>
+  <data name="step_copy_exe" xml:space="preserve">
+    <value>プログラムをドキュメントフォルダにコピー</value>
+  </data>
+  <data name="step_copy_json" xml:space="preserve">
+    <value>カスタム設定ファイル save_custom_res.json をコピー（ある場合）</value>
+  </data>
+  <data name="install_nodocs" xml:space="preserve">
+    <value>インストール失敗：「ドキュメント」フォルダのパスを特定できません。</value>
+  </data>
+  <data name="remind_log_ok" xml:space="preserve">
+    <value>インストールチェック：フォルダ {0} は存在するため、リマインダーは表示しません。</value>
+  </data>
+  <data name="install_hint" xml:space="preserve">
+    <value>このボタンの働き：プログラムを「ドキュメント\Val-TrueRes」にインストールします（自分のフォルダは必ず書き込み可能なため、カスタム解像度が失われずに保存されます）。同時にスタートメニューの最上部に「{SHORTCUT}」ショートカットを作成します。
+以後の開き方：Win キーを押してスタートメニュー最上部の「{SHORTCUT}」をクリック；または ドキュメント\Val-TrueRes フォルダを開き、中の TrueRes.exe をダブルクリック。</value>
+  </data>
+  <data name="install_ok" xml:space="preserve">
+    <value>インストール済み：{0}。スタートメニューに「{SHORTCUT}」ショートカットを作成しました。</value>
+  </data>
+  <data name="install_fail" xml:space="preserve">
+    <value>インストール失敗。失敗した手順：{0}
+原因：{1}</value>
+  </data>
+  <data name="install_deny" xml:space="preserve">
+    <value>インストール失敗（権限不足）。失敗した手順：{0}
+この機能は「あなた自身」のドキュメントとスタートメニューにのみ書き込むため、設計上管理者権限は不要で、UAC は表示されません。
+それでもブロックされる場合のよくある原因：企業ポリシーやセキュリティソフトによる書き込みブロック、「ドキュメント」フォルダのリダイレクト（OneDrive など）や読み取り専用設定。
+手動での回避策：TrueRes.exe をドキュメント\Val-TrueRes に手動でコピーし、スタートメニューフォルダにショートカットを作成してください。</value>
+  </data>
+  <data name="step_dir" xml:space="preserve">
+    <value>ドキュメントフォルダを作成（{0}）</value>
+  </data>
+  <data name="step_shortcut" xml:space="preserve">
+    <value>スタートメニューに「{SHORTCUT}」ショートカットを作成</value>
+  </data>
+  <data name="cfg_ok" xml:space="preserve">
+    <value>設定ファイルチェック：save_custom_res.json は正常に書き込み可能。
+（保存先：{0}）</value>
+  </data>
+  <data name="cfg_readonly_warn" xml:space="preserve">
+    <value>【警告】カスタム解像度の保存ファイルが「読み取り専用」に設定されており、プログラムが設定を保存できません！
+■ どのファイル：save_custom_res.json
+■ ファイルのパス：{0}
+■ 影響：追加またはクリアしたカスタム解像度は保存されず、次回プログラムを再起動すると消えます。
+■ 読み取り専用の解除方法（手順）：
+   1. キーボードの Win キー + E を押し、「エクスプローラー」を開く
+   2. 下のパスをコピーしてエクスプローラー上部の「アドレスバー」に貼り付け、Enter を押す：
+      {1}
+   3. フォルダ内で save_custom_res.json を見つけ、右クリック
+   4. 表示されるメニューの最下部にある「プロパティ」をクリック
+   5. 「一般」タブの右下で「読み取り専用」のチェックを外す
+   6. 右下の「OK」をクリック
+   7. このプログラムを再起動し、「正常に書き込み可能」と表示されれば修了です。</value>
+  </data>
+  <data name="cfg_dir_warn" xml:space="preserve">
+    <value>【警告】プログラムがあるフォルダに書き込めません（フォルダが読み取り専用、または権限不足の可能性）！
+■ どのフォルダ：{0}
+■ 影響：追加またはクリアしたカスタム解像度は保存されず、次回プログラムを再起動すると消えます。
+■ 解決方法（いずれかを選ぶ）：
+   方法A（フォルダの読み取り専用を確認）：
+   1. キーボードの Win キー + E を押し、「エクスプローラー」を開く
+   2. プログラムが入ったフォルダを見つけ、右クリック →「プロパティ」
+   3. 「一般」タブの右下で「読み取り専用」のチェックを外す →「OK」をクリック
+   4. 確認画面が出たら「このフォルダ、サブフォルダおよびファイルに変更を適用」を選び →「OK」をクリック
+   5. プログラムを再起動して確認する。
+   方法B（最も簡単、おすすめ）：
+   このプログラム左下の「インストール &amp; ショートカット作成」ボタンを直接クリックする。
+   プログラムが自身を「ドキュメント\Val-TrueRes」にコピーするため（自分のフォルダは必ず書き込み可能）、
+   以後はスタートメニュー最上部の「{SHORTCUT}」から開けばよい。</value>
+  </data>
+  <data name="remind_title1" xml:space="preserve">
+    <value>リマインダー（1/2）：プログラムがドキュメントに未インストール</value>
+  </data>
+  <data name="remind_title2" xml:space="preserve">
+    <value>リマインダー（2/2）：ドキュメントへのインストールをお願いします</value>
+  </data>
+  <data name="remind_body" xml:space="preserve">
+    <value>このプログラムはまだ「ドキュメント」フォルダにインストールされていません！
+
+■ 働き：
+  インストールするとプログラムを下のフォルダにコピーします。このフォルダはあなた自身のもので必ず書き込み可能、
+  カスタム解像度の設定が失われずに保存されます；
+  同時にスタートメニューの最上部に「{SHORTCUT}」ショートカットを作成します：
+  {0}
+
+■ インストール方法：
+  このプログラム左下の「インストール &amp; ショートカット作成」ボタンをクリックしてください。
+
+■ インストール後の開き方：
+  キーボードの Win キーを押し、スタートメニュー最上部の「{SHORTCUT}」をクリック；
+  または上のフォルダを開き、{1} をダブルクリック。
+
+（これは {2} 回目のリマインダーで、全 2 回です。「了解した」を押して使い続けてください）</value>
+  </data>
+  <data name="remind_log_check" xml:space="preserve">
+    <value>インストールチェック：フォルダ {0} が存在しないため、2 回のリマインダーを表示します。</value>
+  </data>
+  <data name="menu_clear_slot" xml:space="preserve">
+    <value>このカスタム枠をクリア</value>
+  </data>
+  <data name="lang_label" xml:space="preserve">
+    <value>言語</value>
+  </data>
+  <data name="theme_follow" xml:space="preserve">
+    <value>自動</value>
+  </data>
+  <data name="shortcut_name" xml:space="preserve">
+    <value>.Val引き伸ばしツール</value>
+  </data>
+  <data name="msg_shortcut_renamed" xml:space="preserve">
+    <value>スタートメニューのショートカット名を「{0}」に変更しました。</value>
+  </data>
+  <data name="msg_shortcut_rename_failed" xml:space="preserve">
+    <value>スタートメニューのショートカット名の変更に失敗：{0}</value>
+  </data>
+  <data name="theme_light" xml:space="preserve">
+    <value>ライト</value>
+  </data>
+  <data name="theme_dark" xml:space="preserve">
+    <value>ダーク</value>
+  </data>
+  <data name="msg_reminder_failed" xml:space="preserve">
+    <value>リマインダーウィンドウを開けませんでした: {0}</value>
+  </data>
+  <data name="mon_all_disabled" xml:space="preserve">
+    <value>すべてのモニターが無効化済みです（{0}/{1}）</value>
+  </data>
+  <data name="mon_some_disabled" xml:space="preserve">
+    <value>無効化されていないモニターが残っています（無効化済み {0}/{1}）</value>
+  </data>
+  <data name="mon_none_disabled" xml:space="preserve">
+    <value>モニターが1台も無効化されていません（無効化済み {0}/{1}）</value>
+  </data>
+  <data name="mon_check_error" xml:space="preserve">
+    <value>モニターの状態を検出できません（WMIクエリ失敗）</value>
+  </data>
+  <data name="mon_none_found" xml:space="preserve">
+    <value>モニター装置が検出されませんでした</value>
+  </data>
+  <data name="mon_disable_howto" xml:space="preserve">
+    <value>無効化する方法：［スタート］を右クリック→［デバイス マネージャー］→［モニター］をダブルクリックして展開→各モニターを右クリック→［デバイスの無効化］→［はい］を選択。無効化しても画面は通常そのまま続行します。完了後、このプログラムに戻るとランプが自動的に緑になります。画面に異常が出た場合は、同じ場所で［デバイスの有効化］を選ぶか、PCを再起動してください。</value>
+  </data>
+  <data name="btn_tutorial" xml:space="preserve">
+    <value>リアル引き伸ばしチュートリアル</value>
+  </data>
+  <data name="tut_title" xml:space="preserve">
+    <value>VALORANT リアル4:3引き伸ばしチュートリアル</value>
+  </data>
+  <data name="tut_page" xml:space="preserve">
+    <value>{0} / {1} ページ</value>
+  </data>
+  <data name="tut_prev" xml:space="preserve">
+    <value>前へ</value>
+  </data>
+  <data name="tut_next" xml:space="preserve">
+    <value>次へ</value>
+  </data>
+  <data name="tut_close" xml:space="preserve">
+    <value>閉じる</value>
+  </data>
+  <data name="tut_p1_title" xml:space="preserve">
+    <value>VALORANT 真4:3引き伸ばし：基本コンセプトと手順の全体像</value>
+  </data>
+  <data name="tut_p1_body" xml:space="preserve">
+    <value>目標：VALORANT で「真の4:3引き伸ばし」を実現する — 4:3 の映像を横向きに引き伸ばして 16:9 画面全体を黒帯なしで埋め尽くし、キャラクターモデルを横に太くして的を狙いやすくする。
+核心的な考え方：ゲーム内の解像度は変更しない。「デスクトップ」の解像度を 4:3（またはオーバースキャン解像度）に切り替え、ゲームは「ウィンドウ表示フルスクリーン＋アス比『方面埋め』」で引き伸ばす — デスクトップとゲームの引き伸ばし効果が一致する。本ツールはデスクトップ解像度をワンクリックで切り替えるための道具だ。
+!!手順の全体像（全8ステップ、順序は変更不可）：
+!!① デバイス マネージャーですべてのモニターを無効化 → ② カスタム解像度を作成（必要なら CVT-RB タイミング）→ ③ ゲームを起動して設定→ビデオ→一般 → ④ デスクトップをオーバースキャン解像度（1280x720 または 1024x768）に → ⑤ ゲームで「ウィンドウ表示」＋アス比「方面埋め」＋適用 → ⑥ 続いて「ウィンドウ表示（フルスクリーン）」＋「方面埋め」＋適用 → ⑦ ロビーに戻ったらデスクトップを希望の 4:3 に（適用をもう押さない！）→ Alt+Tab でゲームに戻る → 完了
+!!注意：ゲームを再起動するたびに、本ツールを使ってステップ③～⑦をやり直す必要がある</value>
+  </data>
+  <data name="tut_p2_title" xml:space="preserve">
+    <value>ステップ①：すべてのモニターを無効化する</value>
+  </data>
+  <data name="tut_p2_body" xml:space="preserve">
+    <value>1. ［スタート］メニューを右クリック → ［デバイス マネージャー］を選ぶ。
+2. リストの［モニター］カテゴリを探して展開する — Windows が検出したすべてのモニターが一覧表示される。
+3. 各モニターを右クリック → ［デバイスの無効化］を選び、確認ダイアログで［はい］を押す。
+4. すべて無効化すると、本プログラムのチェック表示灯が緑に点灯する（すべてのモニター無効化済み）。
+!!すべてのモニターを無効化するまで、Windows は「画面の上限」を知らず、カスタム解像度／リフレッシュレートが却下されることが多い — 無効化は以下のすべての手順の基礎だ。</value>
+  </data>
+  <data name="tut_p3_title" xml:space="preserve">
+    <value>ステップ②：カスタム解像度を作成する（CVT-RB タイミング）</value>
+  </data>
+  <data name="tut_p3_body" xml:space="preserve">
+    <value>なぜカスタム解像度を作成するのか？
+- リフレッシュレートの上限を突破するには「タイミング モード」を変更する必要があるため；
+- またはモニターに希望の解像度／リフレッシュレートの組み合わせがプリセットされていないため（一部のモニターは DSC の帯域制限により、例えば 1920x1440 が既定では低リフレッシュレートでしか動けない）；
+- 高解像度・高リフレッシュ レートのモニターは、通常そのモードを受け入れるためにタイミング変更が必要だ。
+方法（NVIDIA の例）：
+1. NVIDIA コントロール パネル → ［解像度の変更］ → ［カスタム...］ → ［カスタム解像度の作成］。
+2. 希望の解像度（例：1440x1080 または 1920x1440）とリフレッシュレートを作成する。
+3. 最大リフレッシュレートが提示されない場合：カスタム解像度ダイアログで［タイミング］を「CVT-RB」（ブランキング縮小）に変更して再試行する。
+CVT-RB（Reduced Blanking、ブランキング縮小）とは？
+- 標準タイミングは有効領域の外に大きな「ブランキング区間」を残すが、CVT-RB はそれを最小に圧縮し、同じ「解像度×リフレッシュレート」に必要な帯域（ピクセル クロック）を大幅に下げる。
+- インターフェースの帯域や DSC（Display Stream Compression）が不足しているとき、CVT-RB タイミングに切り替えることでリフレッシュ レートの上限が引き上げられることが多い（例：1920x1440 を 180Hz から 360Hz まで解放する）。
+!!注意：すべてのモニターが 4:3 や CVT-RB に対応できるとは限らないが、試す価値はある；タイミングを変更する前に、モニターがそのリフレッシュ レートに対応していることを OSD／説明書で確認してほしい。</value>
+  </data>
+  <data name="tut_p4_title" xml:space="preserve">
+    <value>ステップ②（続き）：GPU スケーリング設定（フルスクリーネスケーリング）</value>
+  </data>
+  <data name="tut_p4_body" xml:space="preserve">
+    <value>すべての画面のスケーリング モードを「フルスクリーン」に設定する：
+- NVIDIA：NVIDIA コントロール パネル → ［デスクトップのサイズと位置の調整］ → スケーリング モード「フルスクリーン」；「スケーリングの実行」で GPU または ディスプレイ を選び；下の［ゲームおよびプログラムが設定したスケーリング モードのオーバーライド］にチェックを入れる。
+- AMD：AMD Software のディスプレイ設定で、GPU スケーリング／スケーリング モードをフルスクリーンに設定。
+- Intel：Intel グラフィック コマンド センター（ディスプレイ → 一般／拡大）で、スケーリングをフルスクリーンに設定。
+!!ドライバのバージョンに該当オプションがない場合はスキップしてよい — NVIDIA の設定だけでも構わない；重要なのは「フルスクリーネスケーリング＋オーバーライド」という考え方だ。</value>
+  </data>
+  <data name="tut_p5_title" xml:space="preserve">
+    <value>ステップ③④：ゲームを起動 → デスクトップをオーバースキャン解像度に</value>
+  </data>
+  <data name="tut_p5_body" xml:space="preserve">
+    <value>3. VALORANT を起動し、設定 → ビデオ → 一般 のページへ進む。
+4. 本ツールでデスクトップ解像度をオーバースキャン解像度に切り替える：1280x720 または 1024x768。
+!!一方が効かない場合もう一方を試す（まず 1280x720、だめなら 1024x768）。</value>
+  </data>
+  <data name="tut_p6_title" xml:space="preserve">
+    <value>ステップ⑤⑥：ウィンドウ表示→適用、ウィンドウ表示（フルスクリーン）→適用</value>
+  </data>
+  <data name="tut_p6_body" xml:space="preserve">
+    <value>5. ゲーム内に表示モードを「ウィンドウ表示」に変更し、下の「アス比（Aspect Ratio Method）」を「方面埋め（Fill）」に設定して［適用］を押す。
+6. すぐに「ウィンドウ表示（フルスクリーン）」に変更し、アス比も同じく「方面埋め」のまま［適用］を押す（再三確認）。
+!!［適用］は合計で2回だけ押す：1回目はウィンドウ表示、2回目はウィンドウ表示（フルスクリーン）。後で最終の 4:3 解像度に切り替えるときは［適用］をもう一度押さないこと — 失敗する！</value>
+  </data>
+  <data name="tut_p7_title" xml:space="preserve">
+    <value>ステップ⑦：最終的な 4:3 解像度に切り替える</value>
+  </data>
+  <data name="tut_p7_body" xml:space="preserve">
+    <value>7. ［ウィンドウ表示（フルスクリーン）］を適用した後、ゲームの設定ページを閉じて、マッチング ロビーまたはホーム画面に戻る。
+8. 本ツールでデスクトップ解像度を希望の 4:3（例：1440x1080、1920x1440 または 2880x2160）に切り替え、そのまま Alt+Tab でゲームに戻る。
+9. 完了！映像が「真の4:3」として画面全体を埋め尽くす。
+!!最終的な 4:3 に切り替えた後の［適用］は不要（［適用］はオーバースキャン解像度のときだけ使え、合計2回）。</value>
+  </data>
+  <data name="tut_p8_title" xml:space="preserve">
+    <value>注意事項と動画のソース</value>
+  </data>
+  <data name="tut_p8_body" xml:space="preserve">
+    <value>!!注意事項：
+!!1. ステップ⑦で最終解像度に切り替えた後の［適用］は不要；［適用］は合計2回（ウィンドウ表示とウィンドウ表示フルスクリーンのとき）だけ；最終の 4:3 でもう押すと失敗する。
+!!2. ゲームを再起動するたびに、本ツールを使ってステップ③～⑦をやり直す必要がある。
+その他の注意：
+- 4:3 や高リフレッシュ レートが適用できない場合、ステップ①（すべてのモニター無効化）とステップ②（CVT-RB タイミング／カスタム解像度）を再確認してほしい。
+- すべてのモニターが 4:3 に対応できるとは限らないが、試す価値はある。
+チュートリアル動画（音声は中国語）：
+- 「想拉伸？Valorant 13.01版本後【真4:3】設定教學!!」（チャンネル：x3Nyan）
+  https://www.youtube.com/watch?v=5N2VTZ1GOG4
+!!本チュートリアルはテキスト整理版です。翻訳や内容の誤りを見つけた場合は GitHub（https://github.com/lIIIlIlllI/Val-TrueResTool）にコメントでお知らせください。</value>
+  </data>
+  <data name="msg_translation_note" xml:space="preserve">
+    <value>翻訳の誤りを見つけた場合は、GitHub ページ（https://github.com/lIIIlIlllI/Val-TrueResTool）までお知らせください！</value>
+  </data>
+</root>

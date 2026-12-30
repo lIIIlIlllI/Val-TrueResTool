@@ -1,0 +1,1259 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Runtime.InteropServices;
+using System.Windows.Forms;
+
+namespace TrueRes
+{
+    static class Program
+    {
+        [DllImport("kernel32.dll")]
+        static extern bool AttachConsole(int dwProcessId);
+        const int ATTACH_PARENT_PROCESS = -1;
+
+        [STAThread]
+        static int Main(string[] args)
+        {
+            // 語言初始化：第一次啟動偵測系統語系，之後沿用 save_settings.json 的選擇
+            I18n.Init();
+
+            // CLI 模式：TrueRes.exe --info | TrueRes.exe <寬> <高> [更新率]
+            // 更新率省略時 = 自動偵測該解析度下主螢幕支援的最高更新率
+            if (args.Length >= 1)
+            {
+                AttachConsole(ATTACH_PARENT_PROCESS);
+                try
+                {
+                    if (args[0] == "--info" || args[0] == "-i")
+                    {
+                        PrintInfo();
+                        return 0;
+                    	}
+                    int w, h;
+                    if (args.Length >= 2 &&
+                        int.TryParse(args[0], out w) && int.TryParse(args[1], out h))
+                    {
+                        int hz = 0; // 0 = 自動偵測
+                        if (args.Length >= 3) int.TryParse(args[2], out hz);
+                        string msg;
+                        int code = ApplyResolution(w, h, hz > 0, hz, out msg);
+                        Console.WriteLine(msg);
+                        return code == 0 ? 0 : 1;
+                    }
+                    Console.Error.WriteLine("Usage: TrueRes.exe --info | TrueRes.exe <width> <height> [refreshRate]");
+                    return 2;
+                }
+                finally
+                {
+                    try { Console.Out.Flush(); } catch { }
+                }
+            }
+
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+            // 第一次啟動：先彈語言選擇窗（無 X、必選），選完寫入設定檔；
+            // 提醒彈窗在主視窗 Shown 時才跑，所以一定排在語言選擇之後
+            if (I18n.FirstRun) ShowLanguageChooser();
+            Application.Run(new MainForm());
+            return 0;
+        }
+
+        /// <summary>首次啟動的語言選擇窗：按鈕直接顯示各語言原生名稱，無右上角 X、必須點一個才能繼續；
+        /// 偵測到的系統語言作為 Enter 預設項。選完經 I18n.Set 寫入 save_settings.json，只彈這一次。</summary>
+        static void ShowLanguageChooser()
+        {
+            Form dlg = new Form();
+            dlg.Text = "Select language / 請選擇語言";
+            dlg.FormBorderStyle = FormBorderStyle.FixedDialog;
+            dlg.ControlBox = false;
+            dlg.MinimizeBox = false;
+            dlg.MaximizeBox = false;
+            dlg.StartPosition = FormStartPosition.CenterScreen;
+            dlg.ClientSize = new Size(440, 245);
+            dlg.ShowInTaskbar = false;
+            dlg.Font = new Font("Microsoft JhengHei UI", 13F);
+
+            Label lbl = new Label
+            {
+                Left = 20, Top = 16, Width = 400, Height = 30,
+                Text = "請選擇語言 / Please select your language:",
+                ForeColor = Color.DarkBlue
+            };
+            dlg.Controls.Add(lbl);
+
+            Button btnZh = new Button { Left = 30, Top = 60, Width = 180, Height = 70, Text = "繁體中文" };
+            Button btnEn = new Button { Left = 230, Top = 60, Width = 180, Height = 70, Text = "English (US)" };
+            Button btnJa = new Button { Left = 30, Top = 145, Width = 180, Height = 70, Text = "日本語" };
+            Button btnKo = new Button { Left = 230, Top = 145, Width = 180, Height = 70, Text = "한국어" };
+            btnZh.Click += delegate { I18n.Set("zh-TW"); dlg.Close(); };
+            btnEn.Click += delegate { I18n.Set("en-US"); dlg.Close(); };
+            btnJa.Click += delegate { I18n.Set("ja-JP"); dlg.Close(); };
+            btnKo.Click += delegate { I18n.Set("ko-KR"); dlg.Close(); };
+            dlg.Controls.Add(btnZh);
+            dlg.Controls.Add(btnEn);
+            dlg.Controls.Add(btnJa);
+            dlg.Controls.Add(btnKo);
+
+            // 偵測到的系統語言作為 Enter 預設項
+            string detected = I18n.Detect();
+            dlg.AcceptButton = detected == "zh-TW" ? btnZh
+                : detected == "ja-JP" ? btnJa
+                : detected == "ko-KR" ? btnKo
+                : btnEn;
+            Theme.ApplyToDialog(dlg);
+            dlg.ShowDialog();
+        }
+
+        public static string DevLabel(string dev)
+        {
+            return dev.Length == 0 ? I18n.T("default_display") : dev;
+        }
+
+        /// <summary>Hz 單位寫法：日文=ヘルツ (Hz)、韓文=헤르츠、其他=Hz。</summary>
+        static string HzUnit()
+        {
+            if (I18n.Code == "ja-JP") return "ヘルツ (Hz)";
+            if (I18n.Code == "ko-KR") return "헤르츠";
+            return "Hz";
+        }
+
+        static void PrintInfo()
+        {
+            string dev = DisplayHelper.GetPrimaryDeviceName();
+            DisplayHelper.DEVMODE dm;
+            if (!DisplayHelper.GetCurrent(dev, out dm))
+            {
+                Console.WriteLine(string.Format("[{0}] {1}", DevLabel(dev), I18n.T("rc_read_fail")));
+                return;
+            }
+            Console.WriteLine(string.Format(I18n.T("info_current"),
+                DevLabel(dev), dm.dmPelsWidth, dm.dmPelsHeight, dm.dmDisplayFrequency));
+        }
+
+        /// <summary>
+        /// 核心：把主螢幕切換到指定解析度。
+        /// useManual=false：自動偵測該解析度下主螢幕支援的最高更新率；
+        /// useManual=true ：使用指定的 manualHz（優先取不高於它的模式，否則取最接近者）。
+        /// 若偵測不到相符模式，仍以目前設定為基底強制套用（best-effort）。
+        /// </summary>
+        public static int ApplyResolution(int width, int height, bool useManual, int manualHz, out string message)
+        {
+            string dev = DisplayHelper.GetPrimaryDeviceName();
+            string devLabel = DevLabel(dev);
+            List<DisplayHelper.DEVMODE> modes = DisplayHelper.EnumModes(dev);
+
+            int targetHz;
+            string hzSource;
+            if (useManual && manualHz > 0)
+            {
+                targetHz = manualHz;
+                hzSource = string.Format(I18n.T("rc_manual_hz"), manualHz);
+            }
+            else
+            {
+                targetHz = int.MaxValue; // 自動：挑該解析度下支援的最高更新率
+                hzSource = I18n.T("rc_auto_hz");
+            }
+
+            DisplayHelper.DEVMODE target;
+            string how;
+            DisplayHelper.DEVMODE best;
+            if (DisplayHelper.TryFindBestMatch(modes, width, height, targetHz, out best))
+            {
+                target = best;
+                how = string.Format(I18n.T("rc_found_mode"),
+                    target.dmPelsWidth, target.dmPelsHeight, target.dmDisplayFrequency, hzSource);
+            }
+            else
+            {
+                DisplayHelper.DEVMODE cur;
+                if (!DisplayHelper.GetCurrent(dev, out cur))
+                {
+                    message = string.Format("[{0}] {1}", devLabel, I18n.T("rc_read_fail"));
+                    return -98;
+                }
+                target = cur;
+                target.dmPelsWidth = width;
+                target.dmPelsHeight = height;
+                int forceHz = (useManual && manualHz > 0) ? manualHz : DisplayHelper.MaxFrequencyOf(modes);
+                if (forceHz > 0)
+                {
+                    target.dmDisplayFrequency = forceHz;
+                    target.dmFields = DisplayHelper.DM_PELSWIDTH | DisplayHelper.DM_PELSHEIGHT
+                        | DisplayHelper.DM_DISPLAYFREQUENCY;
+                }
+                else
+                {
+                    target.dmFields = DisplayHelper.DM_PELSWIDTH | DisplayHelper.DM_PELSHEIGHT;
+                }
+                how = string.Format(I18n.T("rc_forced"),
+                    width, height, forceHz > 0 ? forceHz + HzUnit() : I18n.T("rc_wh_only"), hzSource);
+            }
+
+            int code = DisplayHelper.Apply(dev, ref target);
+            message = string.Format(I18n.T("rc_result"),
+                devLabel, how, DisplayHelper.DescribeReturnCode(code));
+            return code;
+        }
+    }
+    /// <summary>
+    /// 自訂解析度儲存：存於 exe 同目錄的 save_custom_res.json，共 3 個位置。
+    /// </summary>
+    public class CustomResStore
+    {
+        public const int SlotCount = 3;
+        readonly string path;
+        public int[] widths = new int[SlotCount];
+        public int[] heights = new int[SlotCount];
+        /// <summary>最近一次存檔的錯誤訊息（null = 存檔成功）。</summary>
+        public string LastError;
+
+        public CustomResStore()
+        {
+            path = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "save_custom_res.json");
+            Load();
+        }
+
+        public bool IsEmpty(int slot) { return widths[slot] <= 0 || heights[slot] <= 0; }
+
+        public string SlotText(int slot)
+        {
+            return IsEmpty(slot) ? I18n.T("slot_empty") : widths[slot] + " x " + heights[slot];
+        }
+
+        public void Load()
+        {
+            widths = new int[SlotCount];
+            heights = new int[SlotCount];
+            try
+            {
+                if (!System.IO.File.Exists(path)) return;
+                string text = System.IO.File.ReadAllText(path);
+                var matches = System.Text.RegularExpressions.Regex.Matches(text,
+                    "\"width\"\\s*:\\s*(\\d+)\\s*,\\s*\"height\"\\s*:\\s*(\\d+)");
+                for (int i = 0; i < matches.Count && i < SlotCount; i++)
+                {
+                    widths[i] = int.Parse(matches[i].Groups[1].Value);
+                    heights[i] = int.Parse(matches[i].Groups[2].Value);
+                }
+            }
+            catch
+            {
+                // 讀取失敗就當成空的，不影響程式運作
+            }
+        }
+
+        /// <summary>把指定解析度存入第一個空位；已額滿時回傳 false。</summary>
+        public bool Add(int width, int height)
+        {
+            for (int i = 0; i < SlotCount; i++)
+            {
+                if (IsEmpty(i))
+                {
+                    widths[i] = width;
+                    heights[i] = height;
+                    Save();
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>清空指定位置並存檔。</summary>
+        public void Clear(int slot)
+        {
+            if (slot < 0 || slot >= SlotCount) return;
+            widths[slot] = 0;
+            heights[slot] = 0;
+            Save();
+        }
+
+        public void Save()
+        {
+            LastError = null;
+            try
+            {
+                System.Text.StringBuilder sb = new System.Text.StringBuilder();
+                sb.Append("{\n  \"customResolutions\": [\n");
+                for (int i = 0; i < SlotCount; i++)
+                {
+                    if (i > 0) sb.Append(",\n");
+                    if (IsEmpty(i)) sb.Append("    null");
+                    else sb.Append(string.Format("    {{ \"width\": {0}, \"height\": {1} }}", widths[i], heights[i]));
+                }
+                sb.Append("\n  ]\n}\n");
+                System.IO.File.WriteAllText(path, sb.ToString());
+            }
+            catch (Exception ex)
+            {
+                // 寫入失敗（例如exe放在唯讀目錄）時不中斷程式，但記錄錯誤供介面顯示告警
+                LastError = ex.Message;
+            }
+        }
+    }
+    /// <summary>主視窗：分排解析度按鈕 + 自訂儲存 + 更新率設定 + 語言切換 + 記錄。</summary>
+    public class MainForm : Form
+    {
+        private Label lblInfo;
+        private TextBox txtLog;
+        private NumericUpDown numW, numH, numHz;
+        private CheckBox chkManual;
+        private ComboBox cmbLang;
+        private Label lblLang;
+        private readonly Button[] customSlots = new Button[CustomResStore.SlotCount];
+        private readonly ToolStripMenuItem[] slotMenuItems = new ToolStripMenuItem[CustomResStore.SlotCount];
+        private readonly Label[] rowLabels = new Label[6];
+        private Label lblHintRightClick, lblInstallHint, lblRedDesc;
+        private Button btnAdd, btnInstall, btnFontMinus, btnFontPlus;
+        private Label lblMonLamp, lblMonStatus, lblMonHowto;
+        private Button btnTutorial;
+        private int _monLastCheck = -1000000;
+        private Panel pnlTheme;
+        private Button btnThemeFollow, btnThemeLight, btnThemeDark;
+        private CustomResStore store;
+        private bool _themeDarkApplied;
+
+        // _base 版面快照（字體大小變更時按比例縮放用）
+        class LayoutItem
+        {
+            public Control C;
+            public Rectangle B;
+            public Font F;
+            public LayoutItem(Control c) { C = c; B = c.Bounds; F = c.Font; }
+        }
+        readonly List<LayoutItem> _layout = new List<LayoutItem>();
+
+        const int RowLabelX = 12, BtnX = 100, BtnW = 134, BtnH = 38, BtnGap = 6;
+        static readonly string[] RowLabelKeys =
+            { "row_native", "row_overscan", "row_43", "row_other", "row_custom", "row_add_custom" };
+
+        public MainForm()
+        {
+            Text = I18n.T("app_title");
+            FormBorderStyle = FormBorderStyle.Sizable;   // 使用者可拖曳邊框調整視窗大小
+            MaximizeBox = true;
+            StartPosition = FormStartPosition.CenterScreen;
+            ClientSize = new Size(672, 1014);
+            MinimumSize = new Size(672, 1014);
+            Font = new Font(I18n.FontFamily(), (float)I18n.FontSizeBase);
+            store = new CustomResStore();
+
+            lblInfo = new Label
+            {
+                Left = 12, Top = 8, Width = 648, Height = 24, AutoSize = false,
+                Text = I18n.T("reading_info"),
+                ForeColor = Color.DarkBlue
+            };
+            Controls.Add(lblInfo);
+
+            // 字型大小按鈕（縮小用小寫 a / 放大用大寫 A）與語言選單，排在第二列
+            // 高度 30px：韓文 Malgun Gothic 行高較大，避免按鈕文字被截斷
+            btnFontMinus = MakeButton("a", 12, 34, 38, 30);
+            btnFontMinus.Click += delegate { ChangeFontSize(-1); };
+            Controls.Add(btnFontMinus);
+            btnFontPlus = MakeButton("A", 54, 34, 38, 30);
+            btnFontPlus.Click += delegate { ChangeFontSize(+1); };
+            Controls.Add(btnFontPlus);
+
+            // 主題模式三按鈕（跟隨系統／淺色／深色）：單獨一排、外有長方形框，
+            // 點擊直接切換；目前模式的按鈕以粗體＋高亮底色標示
+            pnlTheme = new Panel
+            {
+                Left = 12, Top = 68, Width = 310, Height = 38,
+                BorderStyle = BorderStyle.FixedSingle
+            };
+            btnThemeFollow = MakeButton(I18n.T("theme_follow"), 6, 4, 118, 30);
+            btnThemeLight = MakeButton(I18n.T("theme_light"), 128, 4, 86, 30);
+            btnThemeDark = MakeButton(I18n.T("theme_dark"), 218, 4, 86, 30);
+            btnThemeFollow.Click += delegate { SetThemeMode(Theme.FollowSystem); };
+            btnThemeLight.Click += delegate { SetThemeMode(Theme.Light); };
+            btnThemeDark.Click += delegate { SetThemeMode(Theme.Dark); };
+            pnlTheme.Controls.Add(btnThemeFollow);
+            pnlTheme.Controls.Add(btnThemeLight);
+            pnlTheme.Controls.Add(btnThemeDark);
+            Controls.Add(pnlTheme);
+
+            // 右上角：語言下拉式選單（預設依系統語系，可隨時切換，方便日後新增語言）
+            lblLang = new Label
+            {
+                Left = 470, Top = 39, Width = 66, Height = 22, AutoSize = false,
+                Text = I18n.T("lang_label"), ForeColor = Color.Gray
+            };
+            Controls.Add(lblLang);
+            cmbLang = new ComboBox
+            {
+                Left = 538, Top = 36, Width = 122, Height = 26,
+                DropDownStyle = ComboBoxStyle.DropDownList
+            };
+            List<string> codes = new List<string>(I18n.Codes);
+            foreach (string c in codes) cmbLang.Items.Add(I18n.DisplayName(c));
+            int sel = codes.IndexOf(I18n.Code);
+            cmbLang.SelectedIndex = sel >= 0 ? sel : 0;
+            cmbLang.SelectedIndexChanged += delegate
+            {
+                int idx = cmbLang.SelectedIndex;
+                if (idx >= 0 && idx < codes.Count && codes[idx] != I18n.Code)
+                {
+                    I18n.Set(codes[idx]);
+                    ApplyLanguage();
+                }
+            };
+            Controls.Add(cmbLang);
+
+            // 第一排：原生（三大原生解析度）
+            AddRow(112, 0, new string[] { "1920 x 1080", "2560 x 1440", "3840 x 2160" },
+                new int[][] { new[] { 1920, 1080 }, new[] { 2560, 1440 }, new[] { 3840, 2160 } });
+
+            // 第二排：過度解析度
+            AddRow(156, 1, new string[] { "1280 x 720", "1024 x 768" },
+                new int[][] { new[] { 1280, 720 }, new[] { 1024, 768 } });
+
+            // 第三排：4:3 解析度
+            AddRow(200, 2, new string[] { "1440 x 1080", "1920 x 1440", "2880 x 2160" },
+                new int[][] { new[] { 1440, 1080 }, new[] { 1920, 1440 }, new[] { 2880, 2160 } });
+
+            // 第四排：其他
+            AddRow(244, 3, new string[] { "1568 x 1080", "1680 x 1050", "2088 x 1440", "2090 x 1440" },
+                new int[][] { new[] { 1568, 1080 }, new[] { 1680, 1050 }, new[] { 2088, 1440 }, new[] { 2090, 1440 } });
+
+            // 第五排：自訂（3 個位置，存 save_custom_res.json）
+            rowLabels[4] = MakeRowLabel(288, "row_custom");
+            for (int i = 0; i < CustomResStore.SlotCount; i++)
+            {
+                int slot = i;
+                Button b = MakeButton(store.SlotText(i), BtnX + i * (BtnW + BtnGap), 288, BtnW, BtnH);
+                b.ForeColor = store.IsEmpty(i) ? Color.Gray : Color.DarkGreen;
+                b.Click += delegate
+                {
+                    if (store.IsEmpty(slot))
+                    {
+                        Log(string.Format(I18n.T("msg_slot_empty_click"), slot + 1));
+                        return;
+                    }
+                    DoApply(store.widths[slot], store.heights[slot]);
+                };
+                // 右鍵選單：清除此自訂位置
+                ContextMenuStrip menu = new ContextMenuStrip();
+                ToolStripMenuItem miClear = new ToolStripMenuItem(I18n.T("menu_clear_slot"));
+                miClear.Click += delegate
+                {
+                    if (store.IsEmpty(slot))
+                    {
+                        Log(string.Format(I18n.T("msg_clear_empty"), slot + 1));
+                        return;
+                    }
+                    string old = store.SlotText(slot);
+                    store.Clear(slot);
+                    RefreshCustomSlots();
+                    Log(string.Format(I18n.T("msg_slot_cleared"), slot + 1, old));
+                    if (store.LastError != null) Log(string.Format(I18n.T("msg_save_failed"), store.LastError));
+                    else Log(I18n.T("msg_saved"));
+                };
+                menu.Items.Add(miClear);
+                b.ContextMenuStrip = menu;
+                slotMenuItems[i] = miClear;
+                customSlots[i] = b;
+                Controls.Add(b);
+            }
+            // 加入自訂解析度（寬 x 高）
+            rowLabels[5] = MakeRowLabel(332, "row_add_custom");
+            numW = MakeNumeric(BtnX, 332, 90, 7680, 320, 1280);
+            numH = MakeNumeric(BtnX + 116, 332, 90, 4320, 240, 720);
+            Controls.Add(numW);
+            Controls.Add(numH);
+            Controls.Add(new Label { Left = BtnX + 94, Top = 336, Width = 14, Height = 22, Text = "x" });
+            btnAdd = MakeButton(I18n.T("btn_add_custom"), BtnX + 214, 331, 150, 30);
+            btnAdd.Click += delegate
+            {
+                int w = (int)numW.Value, h = (int)numH.Value;
+                if (store.Add(w, h))
+                {
+                    RefreshCustomSlots();
+                    Log(string.Format(I18n.T("msg_added"), w, h));
+                    if (store.LastError != null) Log(string.Format(I18n.T("msg_write_failed"), store.LastError));
+                    else Log(I18n.T("msg_write_ok"));
+                }
+                else
+                {
+                    Log(I18n.T("msg_slots_full"));
+                }
+            };
+            Controls.Add(btnAdd);
+            lblHintRightClick = new Label
+            {
+                Left = BtnX + 372, Top = 336, Width = 190, Height = 22, AutoSize = false,
+                Text = I18n.T("hint_right_click"),
+                ForeColor = Color.Gray
+            };
+            Controls.Add(lblHintRightClick);
+
+            // 更新率設定：勾選 = 手動指定；不勾 = 自動偵測最高更新率
+            chkManual = new CheckBox
+            {
+                Left = 12, Top = 380, Width = 500, Height = 30, AutoSize = false,
+                Text = I18n.T("chk_manual"),
+                Checked = false
+            };
+            Controls.Add(chkManual);
+            numHz = MakeNumeric(540, 379, 80, 1000, 24, 60);
+            Controls.Add(numHz);
+            Controls.Add(new Label { Left = 624, Top = 383, Width = 34, Height = 22, Text = "Hz" });
+
+            // 紅色說明（緊接在「手動指定更新率」下方）
+            lblRedDesc = new Label
+            {
+                Left = 12, Top = 416, Width = 648, Height = 118, AutoSize = false,
+                ForeColor = Color.Red,
+                Text = I18n.T("red_desc")
+            };
+            Controls.Add(lblRedDesc);
+
+            // 一鍵安裝：複製到文件\Val-TrueRes + 建立開始選單捷徑
+            btnInstall = MakeButton(I18n.T("btn_install"), 12, 542, 305, 34);
+            btnInstall.Click += delegate { InstallToStartMenu(); };
+            Controls.Add(btnInstall);
+
+            // 安裝按鈕的作用與後續開啟方式提示
+            lblInstallHint = new Label
+            {
+                Left = 12, Top = 582, Width = 648, Height = 140, AutoSize = false,
+                ForeColor = Color.DarkSlateGray,
+                Text = Tt("install_hint")
+            };
+            Controls.Add(lblInstallHint);
+
+            // 監視器停用檢查燈號列：綠＝全部已停用／黃＝尚有未停用／紅＝全部未停用／灰＝查詢失敗或偵測不到
+            lblMonLamp = new Label
+            {
+                Left = 12, Top = 728, Width = 26, Height = 28,
+                Text = "\u25CF",
+                Font = new Font(I18n.FontFamily(), 18F),
+                ForeColor = Color.Gray
+            };
+            Controls.Add(lblMonLamp);
+            lblMonStatus = new Label
+            {
+                Left = 44, Top = 731, Width = 616, Height = 24, AutoSize = false,
+                Text = "",
+                ForeColor = Color.DarkSlateGray
+            };
+            Controls.Add(lblMonStatus);
+
+            // 燈號下方的文字教學列（僅黃燈／紅燈時顯示：如何到裝置管理員停用監視器）
+            lblMonHowto = new Label
+            {
+                Left = 12, Top = 760, Width = 648, Height = 46, AutoSize = false,
+                Text = I18n.T("mon_disable_howto"),
+                ForeColor = Color.DarkSlateGray,
+                Visible = false
+            };
+            Controls.Add(lblMonHowto);
+
+            // 真實拉伸教學按鈕：開啟可翻頁的文字教學彈窗
+            btnTutorial = MakeButton(I18n.T("btn_tutorial"), 12, 810, 300, 34);
+            btnTutorial.Click += delegate { ShowTutorialDialog(); };
+            Controls.Add(btnTutorial);
+
+            txtLog = new TextBox
+            {
+                Left = 12, Top = 848, Width = 648, Height = 156,
+                Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical,
+                BackColor = Color.White, TabStop = false,
+                Font = new Font(I18n.FontFamily(), 12.75F)
+            };
+            Controls.Add(txtLog);
+
+            // 快照基準版面，再套用已保存的字體大小（若與基準不同）
+            SnapshotLayout();
+            if (System.Math.Abs(I18n.FontSize - I18n.FontSizeBase) > 0.01)
+                ApplyFontScale(I18n.FontSize / I18n.FontSizeBase);
+
+            // 主題：套用已保存的模式（含跟隨系統偵測）並更新三按鈕顯示
+            ApplyTheme();
+            UpdateThemeButtons();
+
+            Shown += delegate { RefreshInfo(); CheckConfigWritable(); CheckInstalledReminder(); RefreshMonitorLamp(true); Log(I18n.T("msg_translation_note")); };
+            // 「跟隨系統」模式：視窗取得焦點時重新檢查系統主題，被變更就跟著換
+            Activated += delegate
+            {
+                if (Theme.Mode == Theme.FollowSystem && Theme.IsDark() != _themeDarkApplied)
+                {
+                    ApplyTheme();
+                    UpdateThemeButtons();
+                }
+                RefreshMonitorLamp(false);   // 節流 3 秒：從裝置管理員切換監視器停用狀態後回到本窗，燈號自動更新
+            };
+        }
+
+        /// <summary>快照所有控制件的基準位置與字型（字體大小變更時按比例縮放用；含面板內的子控制件）。</summary>
+        void SnapshotLayout()
+        {
+            _layout.Clear();
+            foreach (Control c in Controls)
+            {
+                _layout.Add(new LayoutItem(c));
+                foreach (Control cc in c.Controls) _layout.Add(new LayoutItem(cc));
+            }
+        }
+
+        /// <summary>A-/A+：Word 風格字體大小調整，級距 1.5pt、範圍 10.5~19.5pt，存入設定檔。</summary>
+        void ChangeFontSize(int dir)
+        {
+            double next = I18n.FontSize + dir * 1.5;
+            if (next < I18n.FontSizeMin) next = I18n.FontSizeMin;
+            if (next > I18n.FontSizeMax) next = I18n.FontSizeMax;
+            if (System.Math.Abs(next - I18n.FontSize) < 0.01) return;
+            I18n.SaveFontSize(next);
+            ApplyFontScale(next / I18n.FontSizeBase);
+        }
+
+        /// <summary>所有控制件與字型按比例縮放；內容超過目前視窗時自動放大視窗。</summary>
+        void ApplyFontScale(double s)
+        {
+            int needW = (int)System.Math.Round(672 * s);
+            int needH = (int)System.Math.Round(1014 * s);
+            if (ClientSize.Width < needW || ClientSize.Height < needH)
+            {
+                ClientSize = new Size(
+                    System.Math.Max(ClientSize.Width, needW),
+                    System.Math.Max(ClientSize.Height, needH));
+            }
+            Font = new Font(I18n.FontFamily(), (float)(I18n.FontSizeBase * s));
+            foreach (LayoutItem item in _layout)
+            {
+                item.C.Bounds = new Rectangle(
+                    (int)System.Math.Round(item.B.X * s),
+                    (int)System.Math.Round(item.B.Y * s),
+                    (int)System.Math.Round(item.B.Width * s),
+                    (int)System.Math.Round(item.B.Height * s));
+                item.C.Font = new Font(I18n.FontFamily(), (float)(item.F.Size * s));
+            }
+            UpdateThemeButtons();   // 主題三按鈕的文字/粗體/高亮隨狀態而異，縮放後重設
+            RelayoutLog();
+        }
+
+        /// <summary>記錄區永遠填滿剩餘空間（視窗調整大小時跟著拉伸）。</summary>
+        void RelayoutLog()
+        {
+            if (txtLog == null) return;
+            double s = I18n.FontSize / I18n.FontSizeBase;
+            int left = (int)System.Math.Round(12 * s);
+            int top = (int)System.Math.Round(848 * s);
+            int w = ClientSize.Width - left * 2;
+            int h = ClientSize.Height - top - (int)System.Math.Round(10 * s);
+            if (w < 100) w = 100;
+            if (h < 40) h = 40;
+            txtLog.Bounds = new Rectangle(left, top, w, h);
+        }
+
+        protected override void OnResize(EventArgs e)
+        {
+            base.OnResize(e);
+            RelayoutLog();
+        }
+
+        /// <summary>全表單套用深淺色（淺色模式還原原本設計配色）。</summary>
+        void ApplyTheme()
+        {
+            bool dark = Theme.IsDark();
+            _themeDarkApplied = dark;
+            BackColor = dark ? Theme.FormBack : SystemColors.Control;
+            ForeColor = dark ? Theme.FormFore : SystemColors.ControlText;
+
+            // 所有按鈕（解析度、自訂、安裝、加入、a/A、主題）
+            foreach (Control c in Controls)
+            {
+                Button b = c as Button;
+                if (b == null) continue;
+                if (dark) { b.BackColor = Theme.CtrlBack; b.ForeColor = Theme.FormFore; }
+                else { b.ResetBackColor(); b.ResetForeColor(); }
+            }
+            // 自訂位置按鈕文字色（空=灰 / 有值=綠）個別設定
+            for (int i = 0; i < customSlots.Length; i++)
+            {
+                if (customSlots[i] == null) continue;
+                customSlots[i].ForeColor = store.IsEmpty(i)
+                    ? (dark ? Theme.SlotEmptyFore : Color.Gray)
+                    : (dark ? Theme.SlotOkFore : Color.DarkGreen);
+                // 右鍵選單底色
+                if (customSlots[i].ContextMenuStrip != null)
+                {
+                    if (dark) customSlots[i].ContextMenuStrip.BackColor = Theme.MenuBack;
+                    else customSlots[i].ContextMenuStrip.ResetBackColor();
+                }
+            }
+
+            if (lblInfo != null) lblInfo.ForeColor = dark ? Theme.InfoFore : Color.DarkBlue;
+            for (int i = 0; i < rowLabels.Length; i++)
+                if (rowLabels[i] != null) rowLabels[i].ForeColor = dark ? Theme.MutedFore : Color.DarkSlateGray;
+            if (lblLang != null) lblLang.ForeColor = dark ? Theme.MutedFore : Color.Gray;
+            if (lblHintRightClick != null) lblHintRightClick.ForeColor = dark ? Theme.MutedFore : Color.Gray;
+            if (lblRedDesc != null) lblRedDesc.ForeColor = dark ? Theme.RedFore : Color.Red;
+            if (lblInstallHint != null) lblInstallHint.ForeColor = dark ? Theme.MutedFore : Color.DarkSlateGray;
+            if (lblMonStatus != null) lblMonStatus.ForeColor = dark ? Theme.MutedFore : Color.DarkSlateGray;
+            if (lblMonHowto != null) lblMonHowto.ForeColor = dark ? Theme.MutedFore : Color.DarkSlateGray;
+            UpdateMonitorLampVisual();   // 深淺色切換時重上色燈號（不重新查詢 WMI）
+
+            if (chkManual != null)
+            {
+                if (dark) { chkManual.BackColor = Theme.FormBack; chkManual.ForeColor = Theme.FormFore; }
+                else { chkManual.ResetBackColor(); chkManual.ResetForeColor(); }
+            }
+            if (pnlTheme != null) pnlTheme.BackColor = dark ? Theme.FormBack : SystemColors.Control;
+            StyleInput(dark, numW);
+            StyleInput(dark, numH);
+            StyleInput(dark, numHz);
+            if (cmbLang != null)
+            {
+                if (dark) { cmbLang.BackColor = Theme.CtrlBack; cmbLang.ForeColor = Theme.FormFore; }
+                else { cmbLang.ResetBackColor(); cmbLang.ResetForeColor(); }
+            }
+            if (txtLog != null)
+            {
+                txtLog.BackColor = dark ? Theme.LogBack : Color.White;
+                txtLog.ForeColor = dark ? Theme.LogFore : Color.Black;
+            }
+            // 右鍵選單項目文字/底色
+            foreach (ToolStripMenuItem mi in slotMenuItems)
+            {
+                if (mi == null) continue;
+                mi.BackColor = dark ? Theme.MenuBack : Color.Empty;
+                mi.ForeColor = dark ? Theme.MenuFore : Color.Empty;
+            }
+        }
+
+        static void StyleInput(bool dark, NumericUpDown n)
+        {
+            if (n == null) return;
+            if (dark) { n.BackColor = Theme.CtrlBack; n.ForeColor = Theme.FormFore; }
+            else { n.ResetBackColor(); n.ResetForeColor(); }
+        }
+
+        /// <summary>主題三按鈕顯示：皆為文字標籤；目前模式的按鈕以粗體＋高亮底色標示（深淺色各一種）。</summary>
+        void UpdateThemeButtons()
+        {
+            if (btnThemeFollow == null) return;
+            bool dark = Theme.IsDark();
+            Button[] btns = new Button[] { btnThemeFollow, btnThemeLight, btnThemeDark };
+            int[] modes = new int[] { Theme.FollowSystem, Theme.Light, Theme.Dark };
+            string[] keys = new string[] { "theme_follow", "theme_light", "theme_dark" };
+            Font baseF = new Font(I18n.FontFamily(), (float)I18n.FontSize);
+            for (int i = 0; i < btns.Length; i++)
+            {
+                btns[i].Text = I18n.T(keys[i]);
+                bool active = Theme.Mode == modes[i];
+                btns[i].Font = active ? new Font(baseF, FontStyle.Bold) : baseF;
+                if (dark) btns[i].ForeColor = Theme.FormFore;
+                else btns[i].ResetForeColor();
+                if (active) btns[i].BackColor = dark ? Theme.ActiveBackDark : Theme.ActiveBackLight;
+                else if (dark) btns[i].BackColor = Theme.CtrlBack;
+                else btns[i].ResetBackColor();
+            }
+        }
+
+        /// <summary>設定主題模式並立即更新（存檔 → 全窗重新套色 → 三按鈕高亮重設）。</summary>
+        void SetThemeMode(int mode)
+        {
+            Theme.Mode = mode;   // setter 直接寫入 I18n.ThemeMode
+            I18n.SaveSettings();
+            ApplyTheme();
+            UpdateThemeButtons();
+        }
+
+        /// <summary>取翻譯并把 {SHORTCUT} 占位符換成目前語言的捷徑名稱。</summary>
+        static string Tt(string key)
+        {
+            return I18n.T(key).Replace("{SHORTCUT}", I18n.T("shortcut_name"));
+        }
+
+        static string Tf(string key, params object[] args)
+        {
+            // 先換掉 {SHORTCUT} 再 Format：順序反了的話，字串模板裡的 {SHORTCUT}
+            // 會被 string.Format 視為無效格式項而拋 FormatException（輸入字串格式不正確）
+            string s = I18n.T(key).Replace("{SHORTCUT}", I18n.T("shortcut_name"));
+            return string.Format(s, args);
+        }
+
+        void AddRow(int y, int labelIndex, string[] texts, int[][] res)
+        {
+            rowLabels[labelIndex] = MakeRowLabel(y, RowLabelKeys[labelIndex]);
+            for (int i = 0; i < texts.Length; i++)
+            {
+                int w = res[i][0], h = res[i][1];
+                Button b = MakeButton(texts[i], BtnX + i * (BtnW + BtnGap), y, BtnW, BtnH);
+                b.Click += delegate { DoApply(w, h); };
+                Controls.Add(b);
+            }
+        }
+
+        Label MakeRowLabel(int y, string key)
+        {
+            Label l = new Label
+            {
+                Left = RowLabelX, Top = y + 7, Width = 84, Height = 24, AutoSize = false,
+                Text = I18n.T(key), ForeColor = Color.DarkSlateGray
+            };
+            Controls.Add(l);
+            return l;
+        }
+
+        Button MakeButton(string text, int x, int y, int w, int h)
+        {
+            return new Button { Text = text, Left = x, Top = y, Width = w, Height = h };
+        }
+
+        NumericUpDown MakeNumeric(int x, int y, int w, int max, int min, int val)
+        {
+            return new NumericUpDown
+            {
+                Left = x, Top = y, Width = w,
+                Minimum = min, Maximum = max, Value = val
+            };
+        }
+        /// <summary>切換語言後：重設所有含文字的控件（解析度按鈕與 Hz 等中性文字不動）。</summary>
+        void ApplyLanguage()
+        {
+            Text = I18n.T("app_title");
+            // 切換語系時，UI 字型家族跟著換（中文/英文→正黑體、日文→Meiryo、韓文→Malgun）
+            Font = new Font(I18n.FontFamily(), (float)I18n.FontSize);
+            for (int i = 0; i < rowLabels.Length; i++)
+            {
+                if (rowLabels[i] != null) rowLabels[i].Text = I18n.T(RowLabelKeys[i]);
+            }
+            for (int i = 0; i < slotMenuItems.Length; i++)
+            {
+                if (slotMenuItems[i] != null) slotMenuItems[i].Text = I18n.T("menu_clear_slot");
+            }
+            if (lblLang != null) lblLang.Text = I18n.T("lang_label");
+            if (btnAdd != null) btnAdd.Text = I18n.T("btn_add_custom");
+            if (btnInstall != null) btnInstall.Text = I18n.T("btn_install");
+            if (chkManual != null) chkManual.Text = I18n.T("chk_manual");
+            if (lblHintRightClick != null) lblHintRightClick.Text = I18n.T("hint_right_click");
+            if (lblInstallHint != null) lblInstallHint.Text = Tt("install_hint");
+            if (lblRedDesc != null) lblRedDesc.Text = I18n.T("red_desc");
+            if (btnTutorial != null) btnTutorial.Text = I18n.T("btn_tutorial");
+            if (lblMonHowto != null) lblMonHowto.Text = I18n.T("mon_disable_howto");
+            RefreshMonitorLamp(true);   // 燈號狀態文字隨新語言更新
+            // 記錄區字型家族跟隨語言（大小隨目前字級比例）
+            if (txtLog != null)
+                txtLog.Font = new Font(I18n.FontFamily(), 12.75F * (float)(I18n.FontSize / I18n.FontSizeBase));
+            UpdateThemeButtons();
+            // 語言選單停在目前語系
+            List<string> codes = new List<string>(I18n.Codes);
+            int idx = codes.IndexOf(I18n.Code);
+            if (idx >= 0) cmbLang.SelectedIndex = idx;
+            RefreshCustomSlots();
+            RefreshInfo();
+            // 語言切換後：若已安裝，把開始選單裡的捷徑名稱改成新語言版本
+            RenameInstalledShortcut();
+        }
+
+        void DoApply(int w, int h)
+        {
+            string msg;
+            Program.ApplyResolution(w, h, chkManual.Checked, (int)numHz.Value, out msg);
+            Log(msg);
+            RefreshInfo();
+        }
+
+        /// <summary>一鍵安裝：把 exe + 自訂設定檔複製到「文件\Val-TrueRes」，並在使用者開始選單建立「.Val拉伸工具」捷徑（無需管理員權限）。</summary>
+        void InstallToStartMenu()
+        {
+            string step = I18n.T("step_init");
+            try
+            {
+                string docs = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+                if (string.IsNullOrEmpty(docs)) { Log(I18n.T("install_nodocs")); return; }
+                string targetDir = System.IO.Path.Combine(docs, "Val-TrueRes");
+
+                step = string.Format(I18n.T("step_dir"), targetDir);
+                System.IO.Directory.CreateDirectory(targetDir);
+
+                step = I18n.T("step_copy_exe");
+                string srcExe = System.Reflection.Assembly.GetExecutingAssembly().Location;
+                string dstExe = System.IO.Path.Combine(targetDir, "TrueRes.exe");
+                System.IO.File.Copy(srcExe, dstExe, true);
+
+                step = I18n.T("step_copy_json");
+                string srcJson = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "save_custom_res.json");
+                if (System.IO.File.Exists(srcJson))
+                    System.IO.File.Copy(srcJson, System.IO.Path.Combine(targetDir, "save_custom_res.json"), true);
+
+                step = Tt("step_shortcut");
+                string lnkDir = Environment.GetFolderPath(Environment.SpecialFolder.StartMenu);
+                string lnkPath = System.IO.Path.Combine(lnkDir, I18n.T("shortcut_name") + ".lnk");
+                Type t = Type.GetTypeFromProgID("WScript.Shell");
+                dynamic shell = Activator.CreateInstance(t);
+                dynamic lnk = shell.CreateShortcut(lnkPath);
+                lnk.TargetPath = dstExe;
+                lnk.WorkingDirectory = targetDir;
+                lnk.Description = "VAL TrueRes";
+                lnk.Save();
+                Marshal.ReleaseComObject(lnk);
+                Marshal.ReleaseComObject(shell);
+
+                Log(Tf("install_ok", targetDir));
+            }
+            catch (UnauthorizedAccessException)
+            {
+                Log(string.Format(I18n.T("install_deny"), step));
+            }
+            catch (Exception ex)
+            {
+                Log(string.Format(I18n.T("install_fail"), step, ex.Message));
+            }
+        }
+
+        /// <summary>語言切換後：若開始選單已存在捷徑（已安裝過），把它改名為目前語言的捷徑名稱。</summary>
+        void RenameInstalledShortcut()
+        {
+            try
+            {
+                string lnkDir = Environment.GetFolderPath(Environment.SpecialFolder.StartMenu);
+                if (!System.IO.Directory.Exists(lnkDir)) return;
+
+                string currentName = I18n.T("shortcut_name");
+                string currentPath = System.IO.Path.Combine(lnkDir, currentName + ".lnk");
+
+                // 找其他語言名稱的舊捷徑
+                string oldPath = null;
+                foreach (string code in I18n.Codes)
+                {
+                    string n = I18n.TFor(code, "shortcut_name") + ".lnk";
+                    if (n == currentName + ".lnk") continue;
+                    string p = System.IO.Path.Combine(lnkDir, n);
+                    if (System.IO.File.Exists(p)) { oldPath = p; break; }
+                }
+                if (oldPath == null) return; // 未安裝、或名稱已是目前語言 → 不動
+
+                // 讀取舊捷徑標的，用新名稱重建後刪除舊檔
+                Type t = Type.GetTypeFromProgID("WScript.Shell");
+                dynamic shell = Activator.CreateInstance(t);
+                dynamic oldLnk = shell.CreateShortcut(oldPath);
+                string target = oldLnk.TargetPath;
+                string workdir = oldLnk.WorkingDirectory;
+                string desc = oldLnk.Description;
+                Marshal.ReleaseComObject(oldLnk);
+
+                if (System.IO.File.Exists(currentPath)) System.IO.File.Delete(currentPath);
+                dynamic newLnk = shell.CreateShortcut(currentPath);
+                newLnk.TargetPath = target;
+                if (!string.IsNullOrEmpty(workdir)) newLnk.WorkingDirectory = workdir;
+                if (!string.IsNullOrEmpty(desc)) newLnk.Description = desc;
+                newLnk.Save();
+                Marshal.ReleaseComObject(newLnk);
+                Marshal.ReleaseComObject(shell);
+
+                System.IO.File.Delete(oldPath);
+                Log(Tf("msg_shortcut_renamed", currentName));
+            }
+            catch (Exception ex)
+            {
+                Log(string.Format(I18n.T("msg_shortcut_rename_failed"), ex.Message));
+            }
+        }
+        /// <summary>
+        /// 開機檢查：只有「文件\Val-TrueRes」資料夾完全不存在時，
+        /// 才連彈兩個提醒對話框，說明安裝的作用與未來開啟方式；按「我知道了」後才繼續使用。
+        /// （資料夾存在但裡面找不到 exe 時不彈）
+        /// </summary>
+        void CheckInstalledReminder()
+        {
+            string docs = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+            string targetDir = string.IsNullOrEmpty(docs) ? null : System.IO.Path.Combine(docs, "Val-TrueRes");
+            if (targetDir != null && System.IO.Directory.Exists(targetDir))
+            {
+                Log(string.Format(I18n.T("remind_log_ok"), targetDir));
+                return;
+            }
+            Log(string.Format(I18n.T("remind_log_check"), targetDir ?? "(Documents)"));
+            string exeName = System.Reflection.Assembly.GetExecutingAssembly().GetName().Name + ".exe";
+            try
+            {
+                ShowReminderDialog(targetDir ?? "(Documents)", exeName, 1);
+                ShowReminderDialog(targetDir ?? "(Documents)", exeName, 2);
+            }
+            catch (Exception ex)
+            {
+                Log(string.Format(I18n.T("msg_reminder_failed"), ex.Message));
+            }
+        }
+
+        /// <summary>單一提醒對話框：無關閉按鈕，只能按「我知道了」才能繼續。</summary>
+        void ShowReminderDialog(string targetDir, string exeName, int which)
+        {
+            Form dlg = new Form();
+            dlg.Text = which == 1 ? I18n.T("remind_title1") : I18n.T("remind_title2");
+            dlg.FormBorderStyle = FormBorderStyle.FixedDialog;
+            dlg.ControlBox = false;          // 拿掉右上角 X，只能按按鈕關閉
+            dlg.MinimizeBox = false;
+            dlg.MaximizeBox = false;
+            dlg.StartPosition = FormStartPosition.CenterParent;
+            dlg.ShowInTaskbar = false;
+            dlg.Font = new Font(I18n.FontFamily(), 12F);
+
+            Label lbl = new Label
+            {
+                Left = 16, Top = 12, Width = 588, Height = 280, AutoSize = false,
+                Text = Tf("remind_body", targetDir, exeName, which.ToString()),
+                ForeColor = Color.DarkBlue
+            };
+            dlg.Controls.Add(lbl);
+
+            // 量測文字在 588px 寬度下的實際高度，自動調整對話框高度（日/韓文長文也不截斷）
+            Size pref = TextRenderer.MeasureText(lbl.Text, lbl.Font, new Size(588, 0),
+                TextFormatFlags.WordBreak);
+            int dlgH = 12 + pref.Height + 6 + 13 + 40 + 12;
+            lbl.Height = pref.Height;
+            dlg.ClientSize = new Size(620, dlgH);
+
+            Button ok = new Button { Text = I18n.T("btn_ok"), Left = 250, Top = dlgH - 52, Width = 120, Height = 40 };
+            ok.DialogResult = DialogResult.OK;
+            dlg.Controls.Add(ok);
+            dlg.AcceptButton = ok;
+            Theme.ApplyToDialog(dlg);
+            dlg.ShowDialog(this);
+        }
+
+        /// <summary>教學頁數（四語系一致：tut_p1_title/body ... tut_p8_title/body）。</summary>
+        const int TutPageCount = 8;
+
+        /// <summary>重新查詢監視器停用狀態並更新燈號（force=false 時節流：最多每 3 秒查一次）。</summary>
+        void RefreshMonitorLamp(bool force)
+        {
+            if (lblMonLamp == null) return;
+            if (!force && Environment.TickCount - _monLastCheck < 3000) return;
+            _monLastCheck = Environment.TickCount;
+            MonitorCheck.Refresh();
+            UpdateMonitorLampVisual();
+        }
+
+        /// <summary>依 MonitorCheck.State 設定燈號顏色、狀態文字與說明列可見性（不重新查詢）。</summary>
+        void UpdateMonitorLampVisual()
+        {
+            if (lblMonLamp == null || lblMonStatus == null || lblMonHowto == null) return;
+            bool dark = Theme.IsDark();
+            Color lamp;
+            string text;
+            bool showHowto = false;
+            switch (MonitorCheck.State)
+            {
+                case MonitorCheck.StateGreen:
+                    lamp = dark ? Theme.LampGreenDark : Theme.LampGreenLight;
+                    text = Tf("mon_all_disabled", MonitorCheck.DisabledCount.ToString(), MonitorCheck.TotalCount.ToString());
+                    break;
+                case MonitorCheck.StateYellow:
+                    lamp = dark ? Theme.LampYellowDark : Theme.LampYellowLight;
+                    text = Tf("mon_some_disabled", MonitorCheck.DisabledCount.ToString(), MonitorCheck.TotalCount.ToString());
+                    showHowto = true;
+                    break;
+                case MonitorCheck.StateRed:
+                    lamp = dark ? Theme.LampRedDark : Theme.LampRedLight;
+                    text = Tf("mon_none_disabled", MonitorCheck.DisabledCount.ToString(), MonitorCheck.TotalCount.ToString());
+                    showHowto = true;
+                    break;
+                default:
+                    lamp = Theme.LampGray;
+                    text = MonitorCheck.LastError != null
+                        ? I18n.T("mon_check_error")
+                        : I18n.T("mon_none_found");
+                    break;
+            }
+            lblMonLamp.ForeColor = lamp;
+            lblMonStatus.ForeColor = dark ? Theme.MutedFore : Color.DarkSlateGray;
+            lblMonStatus.Text = text;
+            lblMonHowto.Visible = showHowto;
+        }
+
+        /// <summary>真實拉伸教學彈窗：可翻頁的文字教學（內容整理自 x3Nyan 兩部中文教學影片），
+        /// 每頁自動量測高度調整視窗大小；Enter＝下一頁（末頁＝關閉）。</summary>
+        void ShowTutorialDialog()
+        {
+            Form dlg = new Form();
+            dlg.Text = I18n.T("tut_title");
+            dlg.FormBorderStyle = FormBorderStyle.FixedDialog;
+            dlg.MinimizeBox = false;
+            dlg.MaximizeBox = false;
+            dlg.StartPosition = FormStartPosition.CenterParent;
+            dlg.ShowInTaskbar = false;
+            dlg.Font = new Font(I18n.FontFamily(), (float)I18n.FontSize);
+            dlg.ClientSize = new Size(620, 480);
+
+            Font baseF = dlg.Font;
+            Label lblTitle = new Label
+            {
+                Left = 16, Top = 12, Width = 588, Height = 30, AutoSize = false,
+                Font = new Font(baseF, FontStyle.Bold),
+                ForeColor = Theme.IsDark() ? Theme.InfoFore : Color.DarkBlue
+            };
+            dlg.Controls.Add(lblTitle);
+
+            Label lblPage = new Label
+            {
+                Left = 146, Top = 0, Width = 180, Height = 38, AutoSize = false,
+                TextAlign = ContentAlignment.MiddleCenter,
+                ForeColor = Theme.IsDark() ? Theme.MutedFore : Color.Gray
+            };
+            Button btnPrev = MakeButton(I18n.T("tut_prev"), 16, 0, 110, 38);
+            Button btnNext = MakeButton(I18n.T("tut_next"), 346, 0, 110, 38);
+            Button btnClose = MakeButton(I18n.T("tut_close"), 476, 0, 128, 38);
+            dlg.Controls.Add(lblPage);
+            dlg.Controls.Add(btnPrev);
+            dlg.Controls.Add(btnNext);
+            dlg.Controls.Add(btnClose);
+
+            // 主題先套到標題/按鈕（此時還沒有本文段落），段落標籤之後自行上色
+            Theme.ApplyToDialog(dlg);
+            lblTitle.ForeColor = Theme.IsDark() ? Theme.InfoFore : Color.DarkBlue;
+            lblPage.ForeColor = Theme.IsDark() ? Theme.MutedFore : Color.Gray;
+
+            Font warnFont = new Font(baseF, FontStyle.Bold);
+            Color warnFore = Theme.IsDark() ? Theme.RedFore : Color.Red;
+            Color bodyFore = Theme.IsDark() ? Theme.FormFore : SystemColors.ControlText;
+            List<Label> segLabels = new List<Label>();
+
+            int[] cur = new int[] { 0 };
+            Action<int> showPage = null;
+            showPage = delegate(int i)
+            {
+                if (i < 0) i = 0;
+                if (i > TutPageCount - 1) i = TutPageCount - 1;
+                cur[0] = i;
+                string key = "tut_p" + (i + 1).ToString();
+                lblTitle.Text = I18n.T(key + "_title");
+                // 移除上一頁的本文段落
+                foreach (Label sl in segLabels) dlg.Controls.Remove(sl);
+                segLabels.Clear();
+                // 解析本文：以「!!」開行的列為紅字粗體警告，其餘為一般文字；連續同類型列併成一個段落
+                string[] lines = I18n.T(key + "_body").Split('\n');
+                Size tsize = TextRenderer.MeasureText(lblTitle.Text, lblTitle.Font,
+                    new Size(588, 0), TextFormatFlags.WordBreak);
+                lblTitle.Height = tsize.Height;
+                int top = 12 + tsize.Height + 8;
+                int li = 0;
+                while (li < lines.Length)
+                {
+                    bool warn = lines[li].StartsWith("!!");
+                    System.Text.StringBuilder sb = new System.Text.StringBuilder();
+                    while (li < lines.Length && lines[li].StartsWith("!!") == warn)
+                    {
+                        string ln = lines[li];
+                        if (warn) ln = ln.Substring(2).TrimStart();
+                        if (sb.Length > 0) sb.Append("\n");
+                        sb.Append(ln);
+                        li++;
+                    }
+                    string seg = sb.ToString();
+                    Size bsize = TextRenderer.MeasureText(seg, warn ? warnFont : baseF,
+                        new Size(588, 0), TextFormatFlags.WordBreak);
+                    Label sl = new Label
+                    {
+                        Left = 16, Top = top, Width = 588, Height = bsize.Height, AutoSize = false,
+                        Text = seg,
+                        Font = warn ? warnFont : baseF,
+                        ForeColor = warn ? warnFore : bodyFore
+                    };
+                    dlg.Controls.Add(sl);
+                    segLabels.Add(sl);
+                    top += bsize.Height + 6;
+                }
+                int btnY = top + 8;
+                lblPage.Top = btnY; btnPrev.Top = btnY; btnNext.Top = btnY; btnClose.Top = btnY;
+                dlg.ClientSize = new Size(620, btnY + 38 + 14);
+                lblPage.Text = Tf("tut_page", (i + 1).ToString(), TutPageCount.ToString());
+                btnPrev.Enabled = i > 0;
+                btnNext.Enabled = i < TutPageCount - 1;
+                dlg.AcceptButton = btnNext.Enabled ? btnNext : btnClose;
+            };
+            btnPrev.Click += delegate { showPage(cur[0] - 1); };
+            btnNext.Click += delegate { showPage(cur[0] + 1); };
+            btnClose.Click += delegate { dlg.Close(); };
+            showPage(0);
+            dlg.ShowDialog(this);
+        }
+
+        void RefreshCustomSlots()
+        {
+            for (int i = 0; i < customSlots.Length; i++)
+            {
+                if (customSlots[i] == null) continue;
+                customSlots[i].Text = store.SlotText(i);
+                customSlots[i].ForeColor = store.IsEmpty(i) ? Color.Gray : Color.DarkGreen;
+            }
+        }
+
+        void RefreshInfo()
+        {
+            string dev = DisplayHelper.GetPrimaryDeviceName();
+            DisplayHelper.DEVMODE dm;
+            if (DisplayHelper.GetCurrent(dev, out dm))
+            {
+                lblInfo.Text = string.Format(I18n.T("info_current"),
+                    Program.DevLabel(dev), dm.dmPelsWidth, dm.dmPelsHeight, dm.dmDisplayFrequency);
+                lblInfo.ForeColor = Theme.IsDark() ? Theme.InfoFore : Color.DarkBlue;
+            }
+            else
+            {
+                lblInfo.Text = string.Format(I18n.T("info_read_failed"), Program.DevLabel(dev));
+                lblInfo.ForeColor = Theme.IsDark() ? Theme.RedFore : Color.Red;
+            }
+        }
+        /// <summary>啟動時檢查 save_custom_res.json 能否寫入；不能寫入時用白話訊息告警。</summary>
+        void CheckConfigWritable()
+        {
+            string dir = AppDomain.CurrentDomain.BaseDirectory;
+            string jsonPath = System.IO.Path.Combine(dir, "save_custom_res.json");
+            string testFile = System.IO.Path.Combine(dir, "save_custom_res.json.write_test");
+            try
+            {
+                if (System.IO.File.Exists(testFile)) System.IO.File.Delete(testFile);
+                System.IO.File.WriteAllText(testFile, "test");
+                System.IO.File.Delete(testFile);
+            }
+            catch (Exception ex)
+            {
+                bool readOnlyDir = false;
+                try
+                {
+                    readOnlyDir = (new System.IO.DirectoryInfo(dir).Attributes
+                        & System.IO.FileAttributes.ReadOnly) == System.IO.FileAttributes.ReadOnly;
+                }
+                catch { }
+                if (readOnlyDir || ex is System.UnauthorizedAccessException)
+                {
+                    Log(Tf("cfg_dir_warn", dir));
+                    MessageBox.Show(this, Tf("cfg_dir_warn", dir),
+                        I18n.T("app_title"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+                else
+                {
+                    Log(string.Format(I18n.T("cfg_readonly_warn"), jsonPath, dir));
+                    MessageBox.Show(this, string.Format(I18n.T("cfg_readonly_warn"), jsonPath, dir),
+                        I18n.T("app_title"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+                return;
+            }
+
+            // 目錄可寫：實際存檔一次，確認 json 本身沒有被設成唯讀
+            store.Save();
+            if (store.LastError != null)
+            {
+                Log(string.Format(I18n.T("cfg_readonly_warn"), jsonPath, dir));
+                MessageBox.Show(this, string.Format(I18n.T("cfg_readonly_warn"), jsonPath, dir),
+                    I18n.T("app_title"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            else
+            {
+                Log(string.Format(I18n.T("cfg_ok"), dir));
+            }
+        }
+
+        void Log(string msg)
+        {
+            try { System.IO.File.AppendAllText(System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "tmp_log_debug.txt"), "LEN=" + (txtLog.TextLength + msg.Length) + " [" + msg.Replace("\r", "").Replace("\n", " ") + "]\r\n"); } catch { }
+            if (txtLog.TextLength > 0) txtLog.AppendText("\r\n");
+            txtLog.AppendText(msg);
+        }
+    }
+}

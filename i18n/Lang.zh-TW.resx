@@ -1,0 +1,386 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="app_title" xml:space="preserve">
+    <value>VAL-TrueRes - 主螢幕解析度切換</value>
+  </data>
+  <data name="reading_info" xml:space="preserve">
+    <value>正在讀取主螢幕資訊...</value>
+  </data>
+  <data name="row_native" xml:space="preserve">
+    <value>原生</value>
+  </data>
+  <data name="row_overscan" xml:space="preserve">
+    <value>過度</value>
+  </data>
+  <data name="row_43" xml:space="preserve">
+    <value>4:3</value>
+  </data>
+  <data name="row_other" xml:space="preserve">
+    <value>其他</value>
+  </data>
+  <data name="row_custom" xml:space="preserve">
+    <value>自訂</value>
+  </data>
+  <data name="row_add_custom" xml:space="preserve">
+    <value>加入自訂</value>
+  </data>
+  <data name="btn_add_custom" xml:space="preserve">
+    <value>加入自訂位置</value>
+  </data>
+  <data name="hint_right_click" xml:space="preserve">
+    <value>（右鍵可清除該位置）</value>
+  </data>
+  <data name="chk_manual" xml:space="preserve">
+    <value>手動指定更新率（不勾選 = 自動偵測最高更新率）</value>
+  </data>
+  <data name="btn_install" xml:space="preserve">
+    <value>安裝 &amp; 建立捷徑</value>
+  </data>
+  <data name="red_desc" xml:space="preserve">
+    <value>說明：預設會自動偵測主螢幕在每個解析度下支援的最高更新率；若自動偵測在您的電腦上失效（例如顯示 0Hz 或切換失敗），請勾選上方「手動指定更新率」並填入數值（例如 360），之後所有解析度按鈕都會直接使用您填入的更新率。</value>
+  </data>
+  <data name="default_display" xml:space="preserve">
+    <value>（預設顯示器）</value>
+  </data>
+  <data name="info_current" xml:space="preserve">
+    <value>主螢幕: {0} 目前: {1} x {2} @ {3}Hz</value>
+  </data>
+  <data name="info_read_failed" xml:space="preserve">
+    <value>主螢幕: {0} 讀取目前設定失敗</value>
+  </data>
+  <data name="slot_empty" xml:space="preserve">
+    <value>待添加</value>
+  </data>
+  <data name="msg_slot_empty_click" xml:space="preserve">
+    <value>自訂位置 {0} 是空的，請在下方輸入解析度後按「加入自訂位置」。</value>
+  </data>
+  <data name="msg_slot_cleared" xml:space="preserve">
+    <value>已清除自訂位置 {0}（原: {1}）。</value>
+  </data>
+  <data name="msg_saved" xml:space="preserve">
+    <value>已存檔。</value>
+  </data>
+  <data name="msg_save_failed" xml:space="preserve">
+    <value>警告：存檔 save_custom_res.json 失敗：{0}</value>
+  </data>
+  <data name="msg_added" xml:space="preserve">
+    <value>已加入自訂 {0}x{1}。</value>
+  </data>
+  <data name="msg_write_ok" xml:space="preserve">
+    <value>已寫入 save_custom_res.json 保存。</value>
+  </data>
+  <data name="msg_write_failed" xml:space="preserve">
+    <value>警告：寫入 save_custom_res.json 失敗（程式所在目錄可能唯讀）：{0}</value>
+  </data>
+  <data name="msg_slots_full" xml:space="preserve">
+    <value>自訂位置已額滿（3 個）。請先右鍵點某個自訂按鈕清除，再重新加入。</value>
+  </data>
+  <data name="msg_clear_empty" xml:space="preserve">
+    <value>自訂位置 {0} 本來就是空的，無需清除。</value>
+  </data>
+  <data name="rc_found_mode" xml:space="preserve">
+    <value>找到相符模式 {0}x{1} @ {2}Hz（{3}）</value>
+  </data>
+  <data name="rc_manual_hz" xml:space="preserve">
+    <value>手動 {0}Hz</value>
+  </data>
+  <data name="rc_auto_hz" xml:space="preserve">
+    <value>自動偵測最高更新率</value>
+  </data>
+  <data name="rc_forced" xml:space="preserve">
+    <value>列舉不到 {0}x{1} 的支援模式，強制套用（{2}，{3}）</value>
+  </data>
+  <data name="rc_wh_only" xml:space="preserve">
+    <value>僅寬/高</value>
+  </data>
+  <data name="rc_read_fail" xml:space="preserve">
+    <value>讀取目前顯示設定失敗，無法切換。</value>
+  </data>
+  <data name="rc_result" xml:space="preserve">
+    <value>[{0}] {1} -&gt; {2}</value>
+  </data>
+  <data name="rc_success" xml:space="preserve">
+    <value>成功 (DISP_CHANGE_SUCCESSFUL)</value>
+  </data>
+  <data name="rc_restart" xml:space="preserve">
+    <value>需要重新開機 (DISP_CHANGE_RESTART)</value>
+  </data>
+  <data name="rc_badmode" xml:space="preserve">
+    <value>不支援的顯示模式 (DISP_CHANGE_BADMODE)</value>
+  </data>
+  <data name="rc_badflags" xml:space="preserve">
+    <value>資料不正確 (DISP_CHANGE_BADFLAGS)</value>
+  </data>
+  <data name="rc_badparam" xml:space="preserve">
+    <value>無效參數 (DISP_CHANGE_BADPARAM)</value>
+  </data>
+  <data name="rc_failed" xml:space="preserve">
+    <value>失敗，已改用原始設定 (DISP_CHANGE_FAILED)</value>
+  </data>
+  <data name="rc_notapplied" xml:space="preserve">
+    <value>未實際套用 (DISP_CHANGE_NOTAPPLIED)</value>
+  </data>
+  <data name="rc_unknown" xml:space="preserve">
+    <value>未知回傳碼 {0}</value>
+  </data>
+  <data name="btn_ok" xml:space="preserve">
+    <value>我知道了</value>
+  </data>
+  <data name="step_init" xml:space="preserve">
+    <value>初始化</value>
+  </data>
+  <data name="step_copy_exe" xml:space="preserve">
+    <value>複製程式到文件資料夾</value>
+  </data>
+  <data name="step_copy_json" xml:space="preserve">
+    <value>複製自訂設定檔 save_custom_res.json（若存在）</value>
+  </data>
+  <data name="install_nodocs" xml:space="preserve">
+    <value>安裝失敗：抓不到「文件」資料夾的路徑。</value>
+  </data>
+  <data name="remind_log_ok" xml:space="preserve">
+    <value>安裝檢查：資料夾 {0} 已存在，不跳提醒。</value>
+  </data>
+  <data name="install_hint" xml:space="preserve">
+    <value>此按鈕作用：把程式安裝到「文件\Val-TrueRes」（自己的資料夾一定可寫入，自訂解析度才存得住、不會遺失），同時在開始選單最上面建立「{SHORTCUT}」捷徑。
+以後怎麼開啟：按 Win 鍵，點開始選單最上面的「{SHORTCUT}」；或開啟 文件\Val-TrueRes 資料夾，雙擊裡面的 TrueRes.exe。</value>
+  </data>
+  <data name="install_ok" xml:space="preserve">
+    <value>已安裝：{0}，並在使用者開始選單建立「{SHORTCUT}」捷徑。</value>
+  </data>
+  <data name="install_fail" xml:space="preserve">
+    <value>安裝失敗，失敗步驟：{0}
+原因：{1}</value>
+  </data>
+  <data name="install_deny" xml:space="preserve">
+    <value>安裝失敗（權限不足），失敗步驟：{0}
+本功能只寫入「您自己」的文件與開始選單，設計上不需要管理員權限，所以不會彈出 UAC 請求。
+若仍被阻擋，常見原因：公司原則或安全性軟體阻擋寫入、「文件」資料夾被重新導向（如 OneDrive）或設為唯讀。
+手動替代方案：自行把 TrueRes.exe 複製到 文件\Val-TrueRes，再到開始選單資料夾建立捷徑即可。</value>
+  </data>
+  <data name="step_dir" xml:space="preserve">
+    <value>建立文件資料夾（{0}）</value>
+  </data>
+  <data name="step_shortcut" xml:space="preserve">
+    <value>在使用者開始選單建立捷徑「{SHORTCUT}」</value>
+  </data>
+  <data name="cfg_ok" xml:space="preserve">
+    <value>設定檔檢查：save_custom_res.json 可正常寫入。
+（儲存位置：{0}）</value>
+  </data>
+  <data name="cfg_readonly_warn" xml:space="preserve">
+    <value>【警告】自訂解析度的儲存檔案被設成了「唯讀」，程式無法把設定存進去！
+■ 哪個檔案：save_custom_res.json
+■ 檔案路徑：{0}
+■ 影響：您加入或清除的自訂解析度都不會被保存，下次重開程式就會消失。
+■ 怎麼取消唯讀（一步步做）：
+   1. 按鍵盤上的 Win 鍵 + E，開啟「檔案總管」
+   2. 把下面這行路徑複製起來，貼到總管上方的「路徑列」，再按 Enter：
+      {1}
+   3. 在資料夾裡找到 save_custom_res.json 這個檔案，在檔案上按「右鍵」
+   4. 在跳出的選單最下面點「內容」
+   5. 在「一般」分頁的右下角，把「唯讀」的勾勾「取消掉」
+   6. 點右下角的「確定」
+   7. 重新開啟本程式，看到「可正常寫入」就修好了。</value>
+  </data>
+  <data name="cfg_dir_warn" xml:space="preserve">
+    <value>【警告】程式所在的資料夾無法寫入（可能是資料夾被設成唯讀，或權限不足）！
+■ 哪個資料夾：{0}
+■ 影響：您加入或清除的自訂解析度都不會被保存，下次重開程式就會消失。
+■ 解法（二選一）：
+   方法A（檢查資料夾唯讀）：
+   1. 按鍵盤上的 Win 鍵 + E，開啟「檔案總管」
+   2. 找到程式放的那個資料夾，在資料夾上按「右鍵」→ 點「內容」
+   3. 在「一般」分頁右下角，把「唯讀」的勾勾取消掉 → 點「確定」
+   4. 如果跳出詢問視窗，選「將變更套用於此資料夾、子資料夾及檔案」→ 點「確定」
+   5. 重新開啟本程式確認。
+   方法B（最簡單，推薦）：
+   直接點本程式左下方的「安裝 &amp; 建立捷徑」按鈕，
+   程式會自己複製一份到「文件\Val-TrueRes」（自己的資料夾一定可寫入），
+   以後都從開始選單最上面的「{SHORTCUT}」開啟即可。</value>
+  </data>
+  <data name="remind_title1" xml:space="preserve">
+    <value>提醒（1/2）：程式尚未安裝到文件</value>
+  </data>
+  <data name="remind_title2" xml:space="preserve">
+    <value>提醒（2/2）：請安裝到文件</value>
+  </data>
+  <data name="remind_body" xml:space="preserve">
+    <value>本程式還沒有安裝到您的「文件」資料夾！
+
+■ 作用：
+  安裝會把程式複製到下面這個資料夾。這個資料夾是您自己的、一定可寫入，
+  自訂解析度的設定才存得住、不會遺失；
+  同時會在開始選單最上面建立「{SHORTCUT}」捷徑：
+  {0}
+
+■ 怎麼安裝：
+  點本程式左下方的「安裝 &amp; 建立捷徑」按鈕即可。
+
+■ 安裝後以後怎麼開啟：
+  按鍵盤上的 Win 鍵，在開始選單最上面點「{SHORTCUT}」；
+  或開啟上面那個資料夾，雙擊 {1}。
+
+（這是第 {2} 次提醒，共 2 次，請按「我知道了」繼續使用）</value>
+  </data>
+  <data name="remind_log_check" xml:space="preserve">
+    <value>安裝檢查：資料夾 {0} 不存在，將彈出 2 次提醒視窗。</value>
+  </data>
+  <data name="menu_clear_slot" xml:space="preserve">
+    <value>清除此自訂位置</value>
+  </data>
+  <data name="lang_label" xml:space="preserve">
+    <value>語言</value>
+  </data>
+  <data name="theme_follow" xml:space="preserve">
+    <value>跟隨系統</value>
+  </data>
+  <data name="shortcut_name" xml:space="preserve">
+    <value>.Val拉伸工具</value>
+  </data>
+  <data name="msg_shortcut_renamed" xml:space="preserve">
+    <value>已將開始選單捷徑名稱變更為「{0}」。</value>
+  </data>
+  <data name="msg_shortcut_rename_failed" xml:space="preserve">
+    <value>更改開始選單捷徑名稱失敗：{0}</value>
+  </data>
+  <data name="theme_light" xml:space="preserve">
+    <value>淺色</value>
+  </data>
+  <data name="theme_dark" xml:space="preserve">
+    <value>深色</value>
+  </data>
+  <data name="msg_reminder_failed" xml:space="preserve">
+    <value>提醒視窗開啟失敗：{0}</value>
+  </data>
+  <data name="mon_all_disabled" xml:space="preserve">
+    <value>全部監視器已停用（{0}/{1}）</value>
+  </data>
+  <data name="mon_some_disabled" xml:space="preserve">
+    <value>部分監視器尚未停用（已停用 {0}/{1}）</value>
+  </data>
+  <data name="mon_none_disabled" xml:space="preserve">
+    <value>監視器全部未停用（已停用 {0}/{1}）</value>
+  </data>
+  <data name="mon_check_error" xml:space="preserve">
+    <value>無法偵測監視器狀態（WMI 查詢失敗）</value>
+  </data>
+  <data name="mon_none_found" xml:space="preserve">
+    <value>未偵測到監視器裝置</value>
+  </data>
+  <data name="mon_disable_howto" xml:space="preserve">
+    <value>如何停用：右鍵【開始】→【裝置管理員】→ 點兩下展開【監視器】→ 對每台監視器按右鍵→【停用裝置】→ 選【是】。停用通常不會影響畫面；完成後回到本程式，燈號會自動變綠。若畫面異常，到同一處選【啟用裝置】或重開機即可恢復。</value>
+  </data>
+  <data name="btn_tutorial" xml:space="preserve">
+    <value>特戰真實拉伸教學</value>
+  </data>
+  <data name="tut_title" xml:space="preserve">
+    <value>特戰英豪（VALORANT）真實拉伸 4:3 教學</value>
+  </data>
+  <data name="tut_page" xml:space="preserve">
+    <value>第 {0} / {1} 頁</value>
+  </data>
+  <data name="tut_prev" xml:space="preserve">
+    <value>上一頁</value>
+  </data>
+  <data name="tut_next" xml:space="preserve">
+    <value>下一頁</value>
+  </data>
+  <data name="tut_close" xml:space="preserve">
+    <value>關閉</value>
+  </data>
+  <data name="tut_p1_title" xml:space="preserve">
+    <value>特戰改真4:3：核心概念與流程總覽</value>
+  </data>
+  <data name="tut_p1_body" xml:space="preserve">
+    <value>目標：在 VALORANT（特戰英豪）得到「真4:3 拉伸」——4:3 的畫面橫向填滿整塊 16:9 螢幕、無黑邊，模型被拉寬、目標更好點。
+做法核心：不改遊戲內解析度，而是把「桌面」解析度切成 4:3（或過渡解析度），遊戲用「視窗化全螢幕＋長寬比填滿」去填滿它，桌面與遊戲的拉伸效果就一致了。本程式就是用來一鍵切換桌面解析度的工具。
+!!流程總覽（共 8 步，順序不能壞）：
+!!① 裝置管理員停用全部監視器 → ② 建立自訂解析度（必要時改 CVT-RB 計時）→ ③ 進入遊戲 設定→畫面→一般 → ④ 桌面改成過度解析度（1280x720 或 1024x768）→ ⑤ 遊戲改「視窗化」＋長寬比「填滿」＋套用 → ⑥ 再改「視窗化全螢幕」＋「填滿」＋套用 → ⑦ 回大廳後把桌面改成想要的 4:3（不要再按套用！）→ Alt+Tab 回遊戲 → 完成
+!!注意：每次重啟遊戲都要重做 ③～⑦（搭配本軟體）</value>
+  </data>
+  <data name="tut_p2_title" xml:space="preserve">
+    <value>步驟①：停用全部監視器</value>
+  </data>
+  <data name="tut_p2_body" xml:space="preserve">
+    <value>1. 右鍵【開始】功能表 → 選【裝置管理員】。
+2. 在清單中找【監視器】類別並展開，裡面會列出系統偵測到的每台監視器。
+3. 對「每一台」監視器右鍵 →【停用裝置】，出現確認視窗選「是」。
+4. 全部停用後，本程式主畫面的檢查燈號會變成綠燈（全部監視器已停用）。
+!!停用全部監視器之前，Windows 不知道「螢幕上限」，自訂解析度／更新率容易被擋下來——這是後續步驟能成功的基礎。</value>
+  </data>
+  <data name="tut_p3_title" xml:space="preserve">
+    <value>步驟②：建立自訂解析度（CVT-RB 計時）</value>
+  </data>
+  <data name="tut_p3_body" xml:space="preserve">
+    <value>為什麼要自訂解析度？
+- 需要改「計時模式」才能突破更新率上限；
+- 或螢幕預設沒有你要的解析度／更新率組合（例如某些螢幕因 DSC 頻寬限制，1920x1440 預設只能跑較低更新率）；
+- 高解析度、高更新率的螢幕通常都需要改計時模式才設得進去。
+怎麼做（以 NVIDIA 為例）：
+1. NVIDIA 控制面板 →【變更解析度】→【自訂】→【建立自訂解析度】。
+2. 建立想要的解析度（例如 1440x1080 或 1920x1440）與更新率。
+3. 若設不到最高更新率：在自訂解析度視窗中把【計時】改為「CVT-RB」（減少消隱計時）再試。
+CVT-RB（Reduced Blanking，減少消隱）是什麼？
+- 傳統計時在有效畫面之外保留了較大的「消隱區」，CVT-RB 把它壓縮到最小，讓同一組「解析度×更新率」所需的頻寬（像素時脈）明顯降低。
+- 當介面頻寬或 DSC（Display Stream Compression，顯示串流壓縮）不足時，改用 CVT-RB 計時常常就能把更新率上限往上推（例如從 180Hz 解放到 360Hz 這種情況）。
+!!注意：不是所有螢幕都能改 4:3 或改 CVT-RB 成功，但可以嘗試；改計時前請確認螢幕 OSD／說明書支援該更新率。</value>
+  </data>
+  <data name="tut_p4_title" xml:space="preserve">
+    <value>步驟②補充：顯示卡縮放設定（全螢幕縮放）</value>
+  </data>
+  <data name="tut_p4_body" xml:space="preserve">
+    <value>所有螢幕的縮放模式都要設成「全螢幕」：
+- NVIDIA：NVIDIA 控制面板 →【調整桌面位置及大小】→ 縮放模式選【全螢幕】；「進行縮放比例對象」可選 GPU 或顯示器；再勾選下方【覆寫遊戲和程式所設定的縮放比例模式】。
+- AMD：AMD Software 的顯示設定中，將 GPU 縮放／縮放模式設為全螢幕。
+- Intel：Intel 顯示命令中心的「一般設定／縮放」中，將縮放設為全螢幕。
+!!若你的驅動版本找不到上述選項，可以跳過——直接用 NVIDIA 的設定做法也可以；重點是「全螢幕縮放＋覆寫」這個概念。</value>
+  </data>
+  <data name="tut_p5_title" xml:space="preserve">
+    <value>步驟③④：進入遊戲 → 桌面改成過度解析度</value>
+  </data>
+  <data name="tut_p5_body" xml:space="preserve">
+    <value>3. 開啟 VALORANT，前往 設定 → 畫面 → 一般。
+4. 用本程式把桌面解析度改成「過度解析度」：1280x720 或 1024x768。
+!!一個不行就換另一個試（建議先試 1280x720，不行再換 1024x768）。</value>
+  </data>
+  <data name="tut_p6_title" xml:space="preserve">
+    <value>步驟⑤⑥：視窗化→套用、視窗化全螢幕→套用</value>
+  </data>
+  <data name="tut_p6_body" xml:space="preserve">
+    <value>5. 在遊戲中把顯示模式改成「視窗化（Windowed）」，下方「長寬比（Aspect Ratio Method）」選「填滿（Fill）」，按【套用】。
+6. 馬上再改成「視窗化全螢幕（Windowed Fullscreen）」，長寬比同樣選「填滿」，按【套用】（再三確認）。
+!!總共只按兩次「套用」：一次是視窗化、一次是視窗化全螢幕。後面改成最終 4:3 解析度時「不能再按套用」，否則會失敗！</value>
+  </data>
+  <data name="tut_p7_title" xml:space="preserve">
+    <value>步驟⑦：切回 4:3 解析度</value>
+  </data>
+  <data name="tut_p7_body" xml:space="preserve">
+    <value>7. 套用「視窗化全螢幕」後，關閉遊戲設定頁，回到配對大廳或首頁。
+8. 用本程式把桌面解析度改成想要的 4:3（例如 1440x1080、1920x1440 或 2880x2160），然後直接 Alt+Tab 回遊戲。
+9. 完成！畫面會以「真4:3」填滿整個螢幕。
+!!改成最終 4:3 解析度後「不需要」再按套用（套用按鈕只能在過度解析度時按，總共按兩次）。</value>
+  </data>
+  <data name="tut_p8_title" xml:space="preserve">
+    <value>注意事項與影片來源</value>
+  </data>
+  <data name="tut_p8_body" xml:space="preserve">
+    <value>!!注意事項：
+!!1. 步驟⑦最後改了解析度後不用再按套用；「套用」總共只按兩次（視窗化、視窗化全螢幕各一次），改成最終 4:3 時再按會失敗。
+!!2. 每次重啟遊戲都要重做步驟③～⑦，搭配本軟體使用。
+其他提醒：
+- 若 4:3 或高更新率設不上去，請回頭確認步驟①（監視器全停用）與步驟②（CVT-RB 計時／自訂解析度）。
+- 不是所有螢幕都能改 4:3，但可以嘗試。
+教學影片（聲音語言為中文）：
+- 《想拉伸？Valorant 13.01版本後【真4:3】設定教學!!》（頻道：x3Nyan）
+  https://www.youtube.com/watch?v=5N2VTZ1GOG4
+!!本教學為文字整理版，若有翻譯或內容錯誤，歡迎到 GitHub（https://github.com/lIIIlIlllI/Val-TrueResTool）留言反映。</value>
+  </data>
+  <data name="msg_translation_note" xml:space="preserve">
+    <value>若有翻譯錯誤，歡迎到 GitHub 分頁（https://github.com/lIIIlIlllI/Val-TrueResTool）留言告訴我們！</value>
+  </data>
+</root>

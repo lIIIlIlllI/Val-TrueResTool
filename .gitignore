@@ -1,0 +1,10 @@
+# Build artifacts
+TrueRes.exe
+
+# Per-machine settings (auto-created at runtime)
+save_settings.json
+save_custom_res.json
+
+# Temp files
+tmp_*
+*.log

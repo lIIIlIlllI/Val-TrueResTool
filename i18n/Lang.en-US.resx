@@ -1,0 +1,386 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="app_title" xml:space="preserve">
+    <value>VAL-TrueRes - Primary Display Resolution Switch</value>
+  </data>
+  <data name="reading_info" xml:space="preserve">
+    <value>Reading primary display info...</value>
+  </data>
+  <data name="row_native" xml:space="preserve">
+    <value>Native</value>
+  </data>
+  <data name="row_overscan" xml:space="preserve">
+    <value>Overscan</value>
+  </data>
+  <data name="row_43" xml:space="preserve">
+    <value>4:3</value>
+  </data>
+  <data name="row_other" xml:space="preserve">
+    <value>Other</value>
+  </data>
+  <data name="row_custom" xml:space="preserve">
+    <value>Custom</value>
+  </data>
+  <data name="row_add_custom" xml:space="preserve">
+    <value>Add custom</value>
+  </data>
+  <data name="btn_add_custom" xml:space="preserve">
+    <value>Add to custom slot</value>
+  </data>
+  <data name="hint_right_click" xml:space="preserve">
+    <value>(Right-click to clear)</value>
+  </data>
+  <data name="chk_manual" xml:space="preserve">
+    <value>Use fixed refresh rate (unchecked = auto-detect highest)</value>
+  </data>
+  <data name="btn_install" xml:space="preserve">
+    <value>Install &amp; Create shortcut</value>
+  </data>
+  <data name="red_desc" xml:space="preserve">
+    <value>Note: by default the program auto-detects the highest refresh rate the primary display supports at each resolution. If auto-detection fails on your computer (e.g., shows 0Hz or the switch fails), check 'Use a fixed refresh rate' above and enter a value (e.g., 360). All resolution buttons will then use the refresh rate you entered.</value>
+  </data>
+  <data name="default_display" xml:space="preserve">
+    <value>(Default display)</value>
+  </data>
+  <data name="info_current" xml:space="preserve">
+    <value>Primary display: {0}  Current: {1} x {2} @ {3}Hz</value>
+  </data>
+  <data name="info_read_failed" xml:space="preserve">
+    <value>Primary display: {0}  Failed to read current settings</value>
+  </data>
+  <data name="slot_empty" xml:space="preserve">
+    <value>Empty</value>
+  </data>
+  <data name="msg_slot_empty_click" xml:space="preserve">
+    <value>Custom slot {0} is empty. Enter a resolution below and press 'Add to custom slot'.</value>
+  </data>
+  <data name="msg_slot_cleared" xml:space="preserve">
+    <value>Cleared custom slot {0} (was: {1}).</value>
+  </data>
+  <data name="msg_saved" xml:space="preserve">
+    <value>Saved.</value>
+  </data>
+  <data name="msg_save_failed" xml:space="preserve">
+    <value>Warning: failed to save save_custom_res.json: {0}</value>
+  </data>
+  <data name="msg_added" xml:space="preserve">
+    <value>Added custom {0}x{1}.</value>
+  </data>
+  <data name="msg_write_ok" xml:space="preserve">
+    <value>Saved to save_custom_res.json.</value>
+  </data>
+  <data name="msg_write_failed" xml:space="preserve">
+    <value>Warning: failed to write save_custom_res.json (program directory may be read-only): {0}</value>
+  </data>
+  <data name="msg_slots_full" xml:space="preserve">
+    <value>All 3 custom slots are full. Right-click a custom button to clear one first, then add again.</value>
+  </data>
+  <data name="msg_clear_empty" xml:space="preserve">
+    <value>Custom slot {0} is already empty; nothing to clear.</value>
+  </data>
+  <data name="rc_found_mode" xml:space="preserve">
+    <value>Found matching mode {0}x{1} @ {2}Hz ({3})</value>
+  </data>
+  <data name="rc_manual_hz" xml:space="preserve">
+    <value>manual {0}Hz</value>
+  </data>
+  <data name="rc_auto_hz" xml:space="preserve">
+    <value>auto-detect highest refresh rate</value>
+  </data>
+  <data name="rc_forced" xml:space="preserve">
+    <value>No supported mode enumerated for {0}x{1}; forcing apply ({2}, {3})</value>
+  </data>
+  <data name="rc_wh_only" xml:space="preserve">
+    <value>width/height only</value>
+  </data>
+  <data name="rc_read_fail" xml:space="preserve">
+    <value>Failed to read current display settings; cannot switch.</value>
+  </data>
+  <data name="rc_result" xml:space="preserve">
+    <value>[{0}] {1} -&gt; {2}</value>
+  </data>
+  <data name="rc_success" xml:space="preserve">
+    <value>Success (DISP_CHANGE_SUCCESSFUL)</value>
+  </data>
+  <data name="rc_restart" xml:space="preserve">
+    <value>Restart required (DISP_CHANGE_RESTART)</value>
+  </data>
+  <data name="rc_badmode" xml:space="preserve">
+    <value>Unsupported display mode (DISP_CHANGE_BADMODE)</value>
+  </data>
+  <data name="rc_badflags" xml:space="preserve">
+    <value>Incorrect data (DISP_CHANGE_BADFLAGS)</value>
+  </data>
+  <data name="rc_badparam" xml:space="preserve">
+    <value>Invalid parameter (DISP_CHANGE_BADPARAM)</value>
+  </data>
+  <data name="rc_failed" xml:space="preserve">
+    <value>Failed; original settings restored (DISP_CHANGE_FAILED)</value>
+  </data>
+  <data name="rc_notapplied" xml:space="preserve">
+    <value>Not applied (DISP_CHANGE_NOTAPPLIED)</value>
+  </data>
+  <data name="rc_unknown" xml:space="preserve">
+    <value>Unknown return code {0}</value>
+  </data>
+  <data name="btn_ok" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="step_init" xml:space="preserve">
+    <value>Initializing</value>
+  </data>
+  <data name="step_copy_exe" xml:space="preserve">
+    <value>Copying program to Documents folder</value>
+  </data>
+  <data name="step_copy_json" xml:space="preserve">
+    <value>Copying custom config save_custom_res.json (if present)</value>
+  </data>
+  <data name="install_nodocs" xml:space="preserve">
+    <value>Installation failed: cannot locate the Documents folder path.</value>
+  </data>
+  <data name="remind_log_ok" xml:space="preserve">
+    <value>Install check: folder {0} exists; no reminder.</value>
+  </data>
+  <data name="install_hint" xml:space="preserve">
+    <value>What this button does: installs the program into 'Documents\Val-TrueRes' (your own folder is always writable, so custom resolutions are kept and never lost), and creates a '{SHORTCUT}' shortcut at the very top of the Start Menu.
+How to open it later: press the Win key and click '{SHORTCUT}' at the top of the Start Menu; or open the Documents\Val-TrueRes folder and double-click TrueRes.exe.</value>
+  </data>
+  <data name="install_ok" xml:space="preserve">
+    <value>Installed to: {0}, and created the '{SHORTCUT}' shortcut in the user's Start Menu.</value>
+  </data>
+  <data name="install_fail" xml:space="preserve">
+    <value>Installation failed. Failed step: {0}
+Reason: {1}</value>
+  </data>
+  <data name="install_deny" xml:space="preserve">
+    <value>Installation failed (insufficient permissions). Failed step: {0}
+This feature only writes to YOUR OWN Documents and Start Menu; by design it does not need admin rights, so no UAC prompt appears.
+If it is still blocked, common causes: company policy or security software blocking writes, or the Documents folder being redirected (e.g., OneDrive) or read-only.
+Manual workaround: copy TrueRes.exe to Documents\Val-TrueRes yourself, then create a shortcut in the Start Menu folder.</value>
+  </data>
+  <data name="step_dir" xml:space="preserve">
+    <value>Creating Documents folder ({0})</value>
+  </data>
+  <data name="step_shortcut" xml:space="preserve">
+    <value>Creating '{SHORTCUT}' shortcut in the user's Start Menu</value>
+  </data>
+  <data name="cfg_ok" xml:space="preserve">
+    <value>Config check: save_custom_res.json is writable.
+(Location: {0})</value>
+  </data>
+  <data name="cfg_readonly_warn" xml:space="preserve">
+    <value>[Warning] The custom-resolution config file is set to READ-ONLY; the program cannot save settings!
+- File: save_custom_res.json
+- Path: {0}
+- Impact: custom resolutions you add or clear will not be saved and will be lost next time the program restarts.
+- How to remove read-only (step by step):
+   1. Press Win + E on the keyboard to open File Explorer
+   2. Copy the path below, paste it into the address bar at the top, and press Enter:
+      {1}
+   3. Find save_custom_res.json, right-click it
+   4. Click 'Properties' (usually the last item in the menu)
+   5. On the 'General' tab, uncheck 'Read-only' at the bottom
+   6. Click 'OK'
+   7. Restart this program; if you see 'writable', it is fixed.</value>
+  </data>
+  <data name="cfg_dir_warn" xml:space="preserve">
+    <value>[Warning] The program's folder is not writable (the folder may be read-only or permissions are insufficient)!
+- Folder: {0}
+- Impact: custom resolutions you add or clear will not be saved and will be lost next time the program restarts.
+- Solutions (pick one):
+   Method A (check folder read-only):
+   1. Press Win + E to open File Explorer
+   2. Find the folder containing the program, right-click it, then click 'Properties'
+   3. On the 'General' tab, uncheck 'Read-only', then click 'OK'
+   4. If a prompt appears, choose 'Apply changes to this folder, subfolders and files', then click 'OK'
+   5. Restart this program to confirm.
+   Method B (easiest, recommended):
+   Click the 'Install &amp; Create shortcut' button at the lower left of this program.
+   The program will copy itself to 'Documents\Val-TrueRes' (your own folder is always writable),
+   and from then on open it via '{SHORTCUT}' at the top of the Start Menu.</value>
+  </data>
+  <data name="remind_title1" xml:space="preserve">
+    <value>Reminder (1/2): Program not installed to Documents</value>
+  </data>
+  <data name="remind_title2" xml:space="preserve">
+    <value>Reminder (2/2): Please install to Documents</value>
+  </data>
+  <data name="remind_body" xml:space="preserve">
+    <value>This program has not been installed into your 'Documents' folder yet!
+
+- Purpose:
+  Installing copies the program into the folder below. This folder belongs to you and is always writable,
+  so custom resolution settings are kept and never lost;
+  it also creates a '{SHORTCUT}' shortcut at the very top of the Start Menu:
+  {0}
+
+- How to install:
+  Click the 'Install &amp; Create shortcut' button at the lower left of this program.
+
+- How to open it after installation:
+  Press the Win key and click '{SHORTCUT}' at the top of the Start Menu;
+  or open the folder above and double-click {1}.
+
+(This is reminder {2} of 2; press 'OK' to continue)</value>
+  </data>
+  <data name="remind_log_check" xml:space="preserve">
+    <value>Install check: folder {0} does not exist; showing 2 reminder dialogs.</value>
+  </data>
+  <data name="menu_clear_slot" xml:space="preserve">
+    <value>Clear this custom slot</value>
+  </data>
+  <data name="lang_label" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="theme_follow" xml:space="preserve">
+    <value>System</value>
+  </data>
+  <data name="shortcut_name" xml:space="preserve">
+    <value>.Val Stretch Tool</value>
+  </data>
+  <data name="msg_shortcut_renamed" xml:space="preserve">
+    <value>Start menu shortcut renamed to '{0}'.</value>
+  </data>
+  <data name="msg_shortcut_rename_failed" xml:space="preserve">
+    <value>Failed to rename the Start menu shortcut: {0}</value>
+  </data>
+  <data name="theme_light" xml:space="preserve">
+    <value>Light</value>
+  </data>
+  <data name="theme_dark" xml:space="preserve">
+    <value>Dark</value>
+  </data>
+  <data name="msg_reminder_failed" xml:space="preserve">
+    <value>Failed to open the reminder window: {0}</value>
+  </data>
+  <data name="mon_all_disabled" xml:space="preserve">
+    <value>All monitors disabled ({0}/{1})</value>
+  </data>
+  <data name="mon_some_disabled" xml:space="preserve">
+    <value>Some monitors are still enabled ({0}/{1} disabled)</value>
+  </data>
+  <data name="mon_none_disabled" xml:space="preserve">
+    <value>No monitors disabled yet ({0}/{1})</value>
+  </data>
+  <data name="mon_check_error" xml:space="preserve">
+    <value>Unable to check monitor status (WMI query failed)</value>
+  </data>
+  <data name="mon_none_found" xml:space="preserve">
+    <value>No monitor devices detected</value>
+  </data>
+  <data name="mon_disable_howto" xml:space="preserve">
+    <value>How to disable: right-click Start → Device Manager → double-click Monitors → right-click each monitor → Disable device → Yes. Disabling normally does not blank the screen; when you return to this app the lamp turns green automatically. If anything looks wrong, choose Enable device in the same place or restart the PC.</value>
+  </data>
+  <data name="btn_tutorial" xml:space="preserve">
+    <value>True Stretch Tutorial</value>
+  </data>
+  <data name="tut_title" xml:space="preserve">
+    <value>VALORANT True Stretch 4:3 Tutorial</value>
+  </data>
+  <data name="tut_page" xml:space="preserve">
+    <value>Page {0} / {1}</value>
+  </data>
+  <data name="tut_prev" xml:space="preserve">
+    <value>Previous</value>
+  </data>
+  <data name="tut_next" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="tut_close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="tut_p1_title" xml:space="preserve">
+    <value>VALORANT true 4:3 stretch: core idea &amp; overview</value>
+  </data>
+  <data name="tut_p1_body" xml:space="preserve">
+    <value>Goal: get "true 4:3 stretch" in VALORANT — a 4:3 image stretched horizontally to fill the whole 16:9 screen with no black bars, so character models get wider and targets are easier to hit.
+Key idea: don't change the in-game resolution. Instead switch the DESKTOP resolution to 4:3 (or an overscan size), and let the game use "Windowed Fullscreen + Fill" to stretch over it — desktop and game then stretch identically. This tool is the one-click desktop-resolution switcher.
+!!Overview (8 steps; order matters):
+!!① Disable all monitors in Device Manager → ② Create a custom resolution (CVT-RB timing if needed) → ③ Open the game: Settings → Video → General → ④ Switch the desktop to an overscan resolution (1280x720 or 1024x768) → ⑤ In game set "Windowed" + aspect "Fill" + Apply → ⑥ Then set "Windowed Fullscreen" + "Fill" + Apply → ⑦ Back in the lobby, switch the desktop to your final 4:3 (do NOT press Apply again!) → Alt+Tab back into the game → Done
+!!Note: after every game restart you must redo steps ③–⑦ together with this tool</value>
+  </data>
+  <data name="tut_p2_title" xml:space="preserve">
+    <value>Step ①: Disable all monitors</value>
+  </data>
+  <data name="tut_p2_body" xml:space="preserve">
+    <value>1. Right-click the Start menu → choose Device Manager.
+2. Find and expand the "Monitors" category — it lists every monitor Windows detected.
+3. For EACH monitor: right-click → "Disable device", then confirm with "Yes".
+4. When all are disabled, this program's check lamp turns green (all monitors disabled).
+!!Until all monitors are disabled, Windows doesn't know the "screen limits" and custom resolutions/refresh rates are often blocked — disabling is the foundation for everything below.</value>
+  </data>
+  <data name="tut_p3_title" xml:space="preserve">
+    <value>Step ②: Create a custom resolution (CVT-RB timing)</value>
+  </data>
+  <data name="tut_p3_body" xml:space="preserve">
+    <value>Why create a custom resolution?
+- You need to change the "timing mode" to break through a refresh-rate ceiling;
+- or the monitor has no preset with the resolution/refresh combination you want (some monitors, due to DSC bandwidth limits, can only run 1920x1440 at a low refresh rate by default);
+- high-resolution, high-refresh monitors usually require a timing change to accept the mode.
+How (NVIDIA as an example):
+1. NVIDIA Control Panel → "Change resolution" → "Custom..." → "Create Custom Resolution".
+2. Create the resolution (e.g. 1440x1080 or 1920x1440) and refresh rate you want.
+3. If the maximum refresh rate is not offered: change the "Timing" to "CVT-RB" (reduced blanking) in the custom-resolution dialog and try again.
+What is CVT-RB (reduced blanking)?
+- Standard timings keep a large "blanking interval" outside the active area; CVT-RB compresses it to the minimum, noticeably lowering the bandwidth (pixel clock) required for the same resolution × refresh rate.
+- When interface bandwidth or DSC (Display Stream Compression) is insufficient, switching to CVT-RB timing often lifts the refresh-rate ceiling (e.g. freeing a 1920x1440 mode from 180Hz up to 360Hz).
+!!Note: not every monitor can accept 4:3 or CVT-RB, but it's worth trying; before changing timing, confirm the monitor supports the refresh rate in its OSD/manual.</value>
+  </data>
+  <data name="tut_p4_title" xml:space="preserve">
+    <value>Step ② (cont.): GPU scaling settings (full-screen scaling)</value>
+  </data>
+  <data name="tut_p4_body" xml:space="preserve">
+    <value>Set the scaling mode of every display to "Full screen":
+- NVIDIA: NVIDIA Control Panel → "Adjust desktop size and position" → Scaling mode "Full-screen"; under "Perform scaling on" choose GPU or Display; then tick "Override the scaling mode set by games and programs".
+- AMD: in AMD Software display settings, set GPU scaling / scaling mode to full-screen.
+- Intel: in Intel Graphics Command Center (Display → General / Scale), set scaling to full-screen.
+!!If your driver version has no such option, you may skip it — using the NVIDIA approach alone is fine; the key concept is "full-screen scaling + override".</value>
+  </data>
+  <data name="tut_p5_title" xml:space="preserve">
+    <value>Steps ③④: Open the game → desktop overscan resolution</value>
+  </data>
+  <data name="tut_p5_body" xml:space="preserve">
+    <value>3. Open VALORANT and go to Settings → Video → General.
+4. Use this tool to switch the desktop to an overscan resolution: 1280x720 or 1024x768.
+!!If one doesn't work, try the other (1280x720 first, then 1024x768).</value>
+  </data>
+  <data name="tut_p6_title" xml:space="preserve">
+    <value>Steps ⑤⑥: Windowed → Apply, then Windowed Fullscreen → Apply</value>
+  </data>
+  <data name="tut_p6_body" xml:space="preserve">
+    <value>5. In game, change the display mode to "Windowed", set "Aspect Ratio Method" to "Fill", and press Apply.
+6. Immediately change it to "Windowed Fullscreen", keep aspect "Fill", and press Apply (double-check).
+!!Press Apply exactly TWICE in total: once for Windowed, once for Windowed Fullscreen. When you later switch to the final 4:3 resolution, do NOT press Apply again — it will fail!</value>
+  </data>
+  <data name="tut_p7_title" xml:space="preserve">
+    <value>Step ⑦: Switch to your final 4:3 resolution</value>
+  </data>
+  <data name="tut_p7_body" xml:space="preserve">
+    <value>7. After applying "Windowed Fullscreen", close the game settings page and return to the matchmaking lobby or home screen.
+8. Use this tool to switch the desktop to your desired 4:3 resolution (e.g. 1440x1080, 1920x1440 or 2880x2160), then Alt+Tab straight back into the game.
+9. Done! The picture now fills the whole screen as "true 4:3".
+!!After switching to the final 4:3, you do NOT need to press Apply again (Apply is only usable at the overscan resolutions — twice in total).</value>
+  </data>
+  <data name="tut_p8_title" xml:space="preserve">
+    <value>Notes &amp; video source</value>
+  </data>
+  <data name="tut_p8_body" xml:space="preserve">
+    <value>!!Notes:
+!!1. After step ⑦'s final resolution switch, do not press Apply; "Apply" is pressed exactly twice (Windowed and Windowed Fullscreen); pressing it again at the final 4:3 will fail.
+!!2. After every game restart, redo steps ③–⑦ together with this tool.
+Other reminders:
+- If 4:3 or a high refresh rate won't apply, re-check step ① (all monitors disabled) and step ② (CVT-RB timing / custom resolution).
+- Not every monitor can do 4:3, but it's worth trying.
+Tutorial video (audio is in Chinese):
+- "想拉伸？Valorant 13.01版本後【真4:3】設定教學!!" (channel: x3Nyan)
+  https://www.youtube.com/watch?v=5N2VTZ1GOG4
+!!This tutorial is a text compilation. If you find translation or content errors, please leave a comment on GitHub: https://github.com/lIIIlIlllI/Val-TrueResTool</value>
+  </data>
+  <data name="msg_translation_note" xml:space="preserve">
+    <value>If you find any translation errors, please let us know on the GitHub page: https://github.com/lIIIlIlllI/Val-TrueResTool</value>
+  </data>
+</root>
