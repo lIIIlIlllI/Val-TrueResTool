@@ -9,8 +9,8 @@ using System.Threading;
 using System.Windows.Forms;
 
 // 版本戳記：與「文件\Val-TrueRes」已安裝副本比對、以及 GitHub 更新檢查用
-[assembly: System.Reflection.AssemblyVersion("1.1.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.1.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.2.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.2.0.0")]
 
 namespace TrueRes
 {
@@ -21,13 +21,24 @@ namespace TrueRes
         const int ATTACH_PARENT_PROCESS = -1;
 
         /// <summary>目前軟體版本號（與 GitHub Release tag 比對用）。</summary>
-        public const string AppVersion = "1.1.0";
+        public const string AppVersion = "1.2.0";
 
         [STAThread]
         static int Main(string[] args)
         {
             // 語言初始化：第一次啟動偵測系統語系，之後沿用 save_settings.json 的選擇
             I18n.Init();
+            // GitHub API 需要 TLS 1.2+；本 exe 無 TargetFramework 屬性，.NET 預設走舊 TLS，必須顯式設定
+            try
+            {
+                System.Net.ServicePointManager.SecurityProtocol =
+                    System.Net.SecurityProtocolType.Tls12 |
+                    System.Net.SecurityProtocolType.Tls11 |
+                    System.Net.SecurityProtocolType.Tls;
+            }
+            catch
+            {
+            }
 
             // 當機防護：UI 執行緒與其它執行緒的未處理例外都彈窗提示後再結束
             Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
@@ -86,7 +97,12 @@ namespace TrueRes
             // 第一次啟動：先彈語言選擇窗（無 X、必選），選完寫入設定檔；
             // 提醒彈窗在主視窗 Shown 時才跑，所以一定排在語言選擇之後
             if (I18n.FirstRun) ShowLanguageChooser();
+            FileLog("INFO", string.Format(
+                "=== session start: v{0}, culture={1}, os={2}, 64bit={3}, base={4}",
+                AppVersion, I18n.Code, Environment.OSVersion, Environment.Is64BitProcess,
+                AppDomain.CurrentDomain.BaseDirectory));
             Application.Run(new MainForm());
+            FileLog("INFO", "=== session end ===");
             return 0;
         }
 
@@ -116,8 +132,11 @@ namespace TrueRes
                     // 版本比較：安裝副本不老於自己→直接啟動；較舊→先覆蓋複製再啟動
                     Version installed = ParseVersion(
                         System.Diagnostics.FileVersionInfo.GetVersionInfo(dstExe).FileVersion);
-                    if (installed == null || CompareVersion(installed, ParseVersion(AppVersion)) < 0)
+                    bool copied = installed == null || CompareVersion(installed, ParseVersion(AppVersion)) < 0;
+                    if (copied)
                         System.IO.File.Copy(selfExe, dstExe, true);
+                    FileLog("INFO", "relocate: launching installed copy " + dstExe
+                        + (copied ? " (self copied over older version)" : ""));
                     var psi = new ProcessStartInfo(dstExe) { WorkingDirectory = dir, UseShellExecute = true };
                     Process.Start(psi);
                     System.Threading.Thread.Sleep(300);   // 先讓那邊開起來，再結束自己
@@ -131,9 +150,47 @@ namespace TrueRes
             }
         }
 
-        /// <summary>當機彈窗：把例外訊息顯示給使用者（best-effort，自身出錯則靜默）。</summary>
+        // ── 檔案 log：所有軟體訊息（正面／負面、含等級與時間戳）寫到 exe 同目錄 TrueRes.log，
+        //    使用者遇到問題時可直接搜檔、複製內容回報；exe 目錄不可寫時退到系統暫存目錄。──
+        static readonly object FileLogLock = new object();
+
+        public static void FileLog(string level, string msg)
+        {
+            string text = (msg ?? "").Replace("\r\n", " | ").Replace("\n", " | ").Replace("\r", " | ");
+            string line = string.Format("[{0:yyyy-MM-dd HH:mm:ss.fff}] [{1}] {2}{3}",
+                DateTime.Now, level, text, Environment.NewLine);
+            lock (FileLogLock)
+            {
+                try
+                {
+                    string path = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "TrueRes.log");
+                    try { System.IO.File.AppendAllText(path, line, System.Text.Encoding.UTF8); }
+                    catch
+                    {
+                        System.IO.File.AppendAllText(
+                            System.IO.Path.Combine(System.IO.Path.GetTempPath(), "TrueRes.log"), line,
+                            System.Text.Encoding.UTF8);
+                    }
+                    // 輪替：超過 2MB 滾到 .old，避免無限增長
+                    System.IO.FileInfo fi = new System.IO.FileInfo(path);
+                    if (fi.Exists && fi.Length > 2 * 1024 * 1024)
+                    {
+                        string old = path + ".old";
+                        if (System.IO.File.Exists(old)) System.IO.File.Delete(old);
+                        System.IO.File.Move(path, old);
+                    }
+                }
+                catch
+                {
+                    // log 失敗絕不影響主流程
+                }
+            }
+        }
+
+        /// <summary>當機彈窗：把例外訊息顯示給使用者（best-effort，自身出錯則靜默）；同時寫入檔案 log。</summary>
         static void ShowCrashDialog(Exception ex)
         {
+            FileLog("ERROR", "crash: " + (ex == null ? "(unknown)" : ex.ToString()));
             try
             {
                 string body = ex == null ? "(unknown)" : ex.Message;
@@ -175,9 +232,9 @@ namespace TrueRes
         {
             try
             {
-                var req = System.Net.WebRequest.Create(RepoUrl + "/releases/latest");
+                var req = (System.Net.HttpWebRequest)System.Net.WebRequest.Create("https://api.github.com/repos/lIIIlIlllI/Val-TrueResTool/releases/latest");
                 req.Timeout = 8000;
-                req.Headers.Add("User-Agent", "TrueRes-UpdateCheck");
+                req.UserAgent = "TrueRes-UpdateCheck";   // User-Agent 是受限標頭，只能用屬性，Headers.Add 會拋 ArgumentException
                 string json;
                 using (var resp = req.GetResponse())
                 using (var reader = new System.IO.StreamReader(resp.GetResponseStream(), System.Text.Encoding.UTF8))
@@ -185,8 +242,9 @@ namespace TrueRes
                 Match m = Regex.Match(json, "\"tag_name\"\\s*:\\s*\"([^\"]+)\"");
                 return m.Success ? m.Groups[1].Value : null;
             }
-            catch
+            catch (Exception ex)
             {
+                FileLog("ERROR", "update fetch exception: " + (ex == null ? "(null)" : ex.GetType().Name + ": " + ex.Message));
                 return null;
             }
         }
@@ -1132,16 +1190,23 @@ namespace TrueRes
             Version mine = Program.ParseVersion(Program.AppVersion);
             if (remote == null)
             {
+                Program.FileLog("ERROR", "update check: fetch failed (no latest release tag)");
                 if (!auto) ShowUpdateDialog(I18n.T("upd_fail"), null, false);
                 return;
             }
             if (Program.CompareVersion(remote, mine) <= 0)
             {
+                Program.FileLog("INFO", "update check: already latest v" + Program.AppVersion);
                 if (!auto) ShowUpdateDialog(string.Format(I18n.T("upd_uptodate"), Program.AppVersion), null, false);
                 return;
             }
             string rv = tag.Trim().TrimStart('v', 'V');
-            if (string.Equals(rv, I18n.SkipVersion, StringComparison.OrdinalIgnoreCase)) return;   // 已跳過此版本
+            if (string.Equals(rv, I18n.SkipVersion, StringComparison.OrdinalIgnoreCase))
+            {
+                Program.FileLog("INFO", "update check: new version v" + rv + " skipped by user");
+                return;
+            }
+            Program.FileLog("INFO", "update check: new version available v" + rv);
             ShowUpdateDialog(string.Format(I18n.T("upd_avail"), rv, Program.AppVersion), rv, true);
         }
 
@@ -1418,6 +1483,8 @@ namespace TrueRes
             string msg;
             int code = Program.ApplyResolution(w, h, chkManual.Checked, (int)numHz.Value, out msg);
             Log(msg);
+            if (code != 0)
+                Program.FileLog("ERROR", string.Format("apply {0}x{1} failed, code={2}", w, h, code));
             RefreshInfo();
             // 更新率提醒：成功切換後讀回實際套用更新率，與該解析度歷史偵測比較，偏低則彈窗提醒；
             // 失敗時也給出排查方向（自訂解析度／CVT-RB 計時／手動更新率／各解析度差異）
@@ -1438,9 +1505,11 @@ namespace TrueRes
             }
         }
 
-        /// <summary>更新率提醒對話框：情況說明＋排查建議。</summary>
+        /// <summary>更新率提醒對話框：情況說明＋排查建議；顯示 2 秒後自動關閉（不需使用者點擊），
+        /// 內容同時寫入檔案 log，關閉後仍可隨時查閱。</summary>
         void ShowHzHintDialog(string body)
         {
+            Program.FileLog("WARN", body);
             Form dlg = new Form
             {
                 Text = I18n.T("rem_hz_title"),
@@ -1458,7 +1527,18 @@ namespace TrueRes
             dlg.Controls.Add(ok);
             dlg.AcceptButton = ok;
             dlg.ClientSize = new Size(600, 264 + 34 + 14);
+            // 2 秒自動關閉；[確定] 鈕仍可按來提前關閉
+            System.Windows.Forms.Timer autoClose = new System.Windows.Forms.Timer();
+            autoClose.Interval = 2000;
+            autoClose.Tick += delegate
+            {
+                autoClose.Stop();
+                if (!dlg.IsDisposed) dlg.Close();
+            };
+            dlg.Shown += delegate { autoClose.Start(); };
             dlg.ShowDialog(this);
+            autoClose.Stop();
+            autoClose.Dispose();
         }
 
         /// <summary>列舉一次所有模式，把各解析度的最高更新率合併進 DetHzStore（只取較大值、保留歷史）。</summary>
@@ -1626,6 +1706,7 @@ namespace TrueRes
         /// <summary>單一提醒對話框：無關閉按鈕，只能按「我知道了」才能繼續。</summary>
         void ShowReminderDialog(string targetDir, string exeName, int which)
         {
+            Program.FileLog("INFO", "reminder dialog shown: which=" + which);
             Form dlg = new Form();
             dlg.Text = which == 1 ? I18n.T("remind_title1") : I18n.T("remind_title2");
             dlg.FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -1916,6 +1997,7 @@ namespace TrueRes
         {
             if (txtLog.TextLength > 0) txtLog.AppendText("\r\n");
             txtLog.AppendText(msg);
+            Program.FileLog("INFO", msg);
         }
     }
 }
