@@ -1,174 +1,263 @@
-VAL-TrueRes - Primary Monitor Resolution Quick Switch Tool
-=====================================
+================================================================================
+VAL-TrueRes - Main Monitor Resolution Quick Switch Tool
+================================================================================
 
-Purpose:
-    On any PC, switch the "primary monitor" resolution to a given value in one click,
-    no matter how many displays are connected or whether Windows detects them correctly.
-    Built in as well: a monitor-disable status lamp and a VALORANT true-stretch tutorial.
+[Purpose]
+  Switch the primary monitor's resolution to a specified value with one click
+  on any computer, regardless of the number of connected monitors or whether
+  Windows correctly detects the monitor specifications.
+  Also includes a monitor-disable status indicator and a VALORANT true-stretch guide.
 
-Download & install:
-    - Regular users: go to the repository's "Releases" page
-      (https://github.com/lIIIlIlllI/Val-TrueResTool/releases) and download
-      the TrueRes.exe attached to the latest release. Just double-click it to
-      run - no installer needed (.NET Framework ships with Windows 10/11).
-      The exe is unsigned: if SmartScreen warns, click
+[Download and Installation]
+  - General users:
+      Visit the Releases page and download the TrueRes.exe included with the
+      latest release. Double-click it to run; no installation is required
+      (.NET Framework is built into Windows 10/11).
+      https://github.com/lIIIlIlllI/Val-TrueResTool/releases
+      Note: The program is unsigned. If SmartScreen appears, click
       "More info" -> "Run anyway".
-    - Build from source: git clone, then run build.ps1 with PowerShell
-      (see the "Rebuild" section below).
-Window layout (landscape, two columns):
-    Left column (top to bottom):
-    0. Top: current primary-monitor resolution info
-    1. Native row: 1920x1080 / 2560x1440 / 3840x2160 (the three major native resolutions)
-    2. Overscan row: 1280x720 / 1024x768
+  - Build from source:
+      After git clone, right-click build.ps1 -> Run with PowerShell
+      (see "Recompiling" below).
+
+[Window Layout (Horizontal, Two Columns)]
+  ■ Left column (top to bottom)
+    0. Top: Current primary monitor resolution information
+    1. Native row: 1920x1080 / 2560x1440 / 3840x2160 (three common native resolutions)
+    2. Lower-resolution row: 1280x720 / 1024x768
     3. 4:3 row: 1440x1080 / 1920x1440 / 2880x2160
     4. Other row: 1568x1080 / 1680x1050 / 2088x1440 / 2090x1440
-    5. Custom row: 3 custom slots (default text "To be added")
-       - Type width/height then press "Add custom slot": saved to save_custom_res.json
-       - Right-click a custom button to clear that slot
-    6. Refresh-rate settings:
-       - Default (unchecked): auto-detect the highest refresh rate supported per resolution
-       - Check "Manually specify refresh rate": every button uses the value in the box
-         (default off, default 60, range 24-1000)
-       - The red explanation text sits right below the refresh-rate row
-    7. Bottom: the operation log area (fills the remaining space)
-    Right column:
-    0. Top: font-size buttons "a" (smaller) / "A" (larger) (step 1.5pt, range 10.5-19.5pt;
-       the whole UI scales proportionally and is stored in save_settings.json) and the
-       language dropdown; below that a "theme mode" row: three buttons inside a bordered
-       box (Follow system / Light / Dark), click to switch; the current mode is shown
-       bold + highlighted (default: follow system)
-    1. Install button "Install & create shortcut":
-       - Creates Val-TrueRes under the user's Documents folder and copies the exe plus
-         save_custom_res.json into it
-       - Creates a Start-menu shortcut (name follows the language, e.g. ".Val Stretch
-         Tool"; the leading dot keeps it at the top of the Start menu)
-       - Hint text below the button explains what it does and how to open it later
-       - On startup the app checks "Documents\Val-TrueRes": only when the folder is
-         completely missing do two reminder dialogs appear (titles "Reminder (1/2)" and
-         "Reminder (2/2)"; no X button - you must press "Got it"); never shown when the
-         folder exists. On first launch they come after the language chooser
-    2. Monitor-disable check lamp row (Green = all disabled / Yellow = some still enabled /
-       Red = none disabled / Gray = query failed / no monitor found):
-       - For Yellow/Red a line of text appears under the lamp explaining how to disable
-         monitors in Device Manager (right-click Start -> Device Manager -> Monitors ->
-         right-click each monitor -> Disable device)
-       - Below the lamp row: an "Auto-check" checkbox (default on: refreshes the lamp on
-         startup and when the window regains focus; state stored in save_settings.json)
-         and a "Re-check" button (works regardless of the checkbox, forces one refresh)
-       - Detection: WMI query of all monitor devices (Win32_PnPEntity, PNPClass='Monitor');
-         ConfigManagerErrorCode = 22 means the device is "disabled"
-       - Auto-refresh: on startup, when the window regains focus (throttled to once per
-         3 seconds; can be turned off via "Auto-check"), and on language switch;
-         refresh manually with the "Re-check" button
-    3. Bottom: the true-stretch tutorial button: opens a paged text tutorial
-       (see next section)
-Window size:
-    - The border is freely resizable (minimum 1120x700); the log and the bottom-right
-      block fill the remaining space
-    - Enlarging the font auto-enlarges the window when content overflows
+    5. Custom row: 3 custom slots (display "Not added" by default)
+       - Enter the width and height, then click "Add Custom Resolution";
+         the values are immediately saved to save_custom_res.json.
+       - Right-click a custom-resolution button to clear that slot.
+    6. Refresh rate settings:
+       - Default (unchecked): Automatically detect the highest refresh rate
+         supported by the primary monitor at each resolution.
+       - Check "Manually specify refresh rate": all resolution buttons use
+         the refresh rate entered in the box on the right
+         (off by default; default value 60; range 24~1000).
+       - A red usage note appears directly below the refresh rate settings.
+    7. Bottom: Operation log (automatically fills the remaining space)
 
-True-stretch tutorial (paged dialog):
-    - Button position: bottom of the right column (under the monitor-check lamp)
-    - 8 pages: core idea & overview / step 1 disable all monitors / step 2 create a
-      custom resolution (CVT-RB timing) / step 2 (cont.) GPU scaling settings /
-      steps 3-4 open the game & desktop overscan resolution / steps 5-6 Windowed ->
-      Apply, Windowed Fullscreen -> Apply / step 7 switch to final 4:3 / notes & video source
-    - Key warnings in the tutorial are shown in red bold text
-    - Links inside the tutorial text (the video, the GitHub feedback page) are clickable
-      hyperlinks that open in the system's default browser
-    - Navigation: Previous / Next buttons plus a page counter; Enter = next
-      (last page = close)
-    - The tutorial follows the latest VALORANT true 4:3 stretch procedure (8 steps;
-      order matters):
-      1) disable all monitors in Device Manager (the lamp turns green when done) ->
-      2) create a custom resolution (high-res/high-refresh monitors may need the
-      timing mode changed to CVT-RB (reduced blanking), because of bandwidth and DSC
-      (Display Stream Compression) limits; not every monitor can do 4:3, but it's
-      worth trying) -> 3) open the game: Settings -> Video -> General -> 4) switch
-      the desktop to an overscan resolution (1280x720 or 1024x768; if one fails,
-      try the other) -> 5) in game set "Windowed" + aspect "Fill" + Apply -> 6) then
-      set "Windowed Fullscreen" + "Fill" + Apply -> 7) back in the lobby, switch the
-      desktop to your desired 4:3 (do NOT press Apply again!) -> Alt+Tab back into
-      the game -> done
-      Note: "Apply" is pressed exactly twice in total (Windowed and Windowed
-      Fullscreen); after every game restart, redo steps 3-7 together with this tool
-    - Tutorial video (audio is in Chinese):
-      "想拉伸？Valorant 13.01版本後【真4:3】設定教學!!" (channel: x3Nyan)
+  ■ Right column (top to bottom)
+    0. Top:
+       - Font-size buttons "a" (smaller) / "A" (larger)
+         (1.5pt increments, range 10.5~19.5pt; the entire interface scales
+         proportionally; settings are saved in save_settings.json).
+       - Language drop-down menu.
+       - A separate "Theme mode" row below, with three buttons inside a
+         rectangular frame: "Follow system / Light / Dark".
+         Click to switch immediately. The active mode is shown in bold with
+         a highlighted background (default: Follow system).
+    1. "Install & Create Shortcut" button:
+       - Creates Val-TrueRes in the user's Documents folder and copies the
+         program itself and save_custom_res.json into it.
+       - Creates a Start Menu shortcut for the current language:
+         Traditional Chinese ".Val拉伸工具", English ".Val Stretch Tool",
+         Japanese ".Val引き伸ばしツール", Korean ".Val스트레칭 도구".
+         The leading period places it near the top of the Start Menu.
+       - Help text below the button explains that settings are retained and
+         how to launch the program later.
+       - At startup, checks the "Documents\Val-TrueRes" folder:
+         only if the folder does not exist at all, two reminder dialogs appear
+         consecutively (titles: "Reminder (1/2)" and "Reminder (2/2)").
+         The dialogs have no X button; click "Got it" to continue.
+         No reminders appear if the folder exists, even if TrueRes.exe is absent.
+         On first launch, the reminders appear after the language-selection dialog.
+    2. Monitor-disable status indicator row:
+       - Green = all monitors disabled / Yellow = some monitors still enabled /
+         Red = no monitors disabled / Gray = query failed or no monitors detected.
+       - When the indicator is yellow or red, an instruction line appears below:
+         right-click [Start] -> [Device Manager] -> [Monitors] ->
+         right-click each monitor -> [Disable device].
+       - Below the indicator are an "Automatic check" checkbox
+         (enabled by default; refreshes the indicator at startup and when the
+         window receives focus; saved in save_settings.json) and a
+         "Check again" button (forces a new check at any time, regardless
+         of the checkbox state).
+       - Detection method: WMI query of monitor devices
+         (Win32_PnPEntity, PNPClass='Monitor').
+         ConfigManagerErrorCode=22 means the device is disabled in Device Manager.
+       - Automatic refresh: at startup, when the window receives focus
+         (at most once every 3 seconds; can be disabled using "Automatic check"),
+         and when the language changes. Manual refresh: click "Check again".
+    3. Bottom: "VALORANT True Stretch Guide" button.
+       Click to open the paginated text guide (see below).
+
+[Window Size]
+  - The window can be resized by dragging its borders (minimum size: 1120x700).
+    The log area and lower-right section automatically fill the remaining space.
+  - If enlarging the font with "A" causes content to exceed the window,
+    the window automatically expands in width and height.
+
+[True Stretch Guide (Paginated Dialog)]
+  - Button location: bottom of the right column, below the monitor status indicator.
+  - The dialog contains 8 pages:
+      Core concepts and workflow overview /
+      Step 1: Disable all monitors /
+      Step 2: Create a custom resolution (CVT-RB timing) /
+      Step 2 supplement: GPU scaling settings /
+      Steps 3-4: Launch the game -> change the desktop to a lower resolution /
+      Steps 5-6: Windowed -> Apply; Windowed Fullscreen -> Apply /
+      Step 7: Switch back to the 4:3 resolution /
+      Notes and video source.
+  - Important warnings in the guide are displayed in bold red text.
+  - Links in the guide (tutorial video and GitHub feedback page) are clickable
+    and open in the system's default browser.
+  - Navigation: "Previous" and "Next" buttons with a page number.
+    Enter = next page (on the last page, Enter closes the dialog).
+  - The guide follows the current VALORANT true 4:3 stretch procedure
+    (7 steps; do not change the order):
+      1. Disable all monitors in Device Manager (the indicator turning green
+         confirms that the requirement is met).
+      2. Create a custom resolution. High-resolution, high-refresh-rate
+         monitors may require changing the timing mode to CVT-RB because of
+         bandwidth and DSC limitations. Not every monitor supports 4:3, but
+         it is worth trying.
+      3. Launch the game: Settings -> Video -> General.
+      4. Change the desktop to a lower resolution (1280x720 or 1024x768;
+         if one does not work, try the other).
+      5. Set the game to "Windowed" + aspect ratio "Fill" -> Apply.
+      6. Then set it to "Windowed Fullscreen" + "Fill" -> Apply.
+      7. Return to the lobby, change the desktop to the desired 4:3 resolution
+         (do not click Apply again!) -> Alt+Tab back to the game -> Done.
+      Note: Click [Apply] only twice in total: once for Windowed and once for
+      Windowed Fullscreen. Repeat steps 3-7 with this tool every time the
+      game is restarted.
+  - Tutorial video (spoken language: Chinese):
+      "想拉伸？Valorant 13.01版本後【真4:3】設定教學!!" (Channel: x3Nyan)
       https://www.youtube.com/watch?v=5N2VTZ1GOG4
 
-Dark / light theme:
-    - Three theme buttons (Follow system / Light / Dark) in one bordered row;
-      the current mode is bold + highlighted
-    - "Follow system" reads Windows AppsUseLightTheme and follows changes when the
-      window regains focus
-    - Dark mode: pure-black background with soft light-gray text (not pure white);
-      the info line uses sky blue so it stays readable on black
-    - The mode is stored in save_settings.json
+[Light and Dark Themes]
+  - Three buttons (Follow system / Light / Dark) on a separate row inside
+    a rectangular frame. Click to switch immediately; the active button is
+    bold and highlighted.
+  - Default: "Follow system". Reads the Windows AppsUseLightTheme setting.
+    When Windows switches between light and dark mode, the app follows the
+    system theme when its window receives focus.
+  - Dark mode applies throughout the interface, including forms, buttons,
+    the log area, and context menus. The background is black and text is
+    soft light gray (not pure white). The primary-monitor information row
+    uses sky blue to keep it readable against the black background.
+  - The selected mode is saved in save_settings.json and restored next time.
 
-Language support (4 languages: Traditional Chinese / English / Japanese / Korean):
-    - First launch: a language chooser dialog (no X; you must pick one) whose buttons
-      show native names; the detected system language is the Enter default; the choice
-      is saved to save_settings.json (shown only once)
-    - Later launches reuse the saved language
-    - The language dropdown at the top right switches instantly and is remembered
-    - Per-language UI fonts: zh/en -> Microsoft JhengHei UI, ja -> Meiryo UI,
-      ko -> Malgun Gothic
-    - Start-menu shortcut name follows the language (e.g. ".Val Stretch Tool"); after
-      installing, switching language inside the app renames the old shortcut
-    - Translations live in standard .NET resx files (i18n\Lang.<culture>.resx), loaded
-      and cached at runtime by I18n.cs; missing keys fall back to English;
-      adding a language: 1) add i18n\Lang.<culture>.resx 2) add the code to $cultures
-      in build.ps1 3) register display name + UI font in I18n.Cultures
+[Language Support (Traditional Chinese / English / Japanese / Korean)]
+  - First launch: a language-selection dialog appears first (no X button;
+    one language must be selected). Buttons show the native language names:
+    "繁體中文" / "English (US)" / "日本語" / "한국어".
+    The detected system locale determines the default selection for Enter.
+    The choice is saved to save_settings.json; this dialog appears only once.
+  - Later launches: the saved language in save_settings.json is reused;
+    the selection dialog does not appear again.
+  - A language drop-down in the upper-right corner allows switching at any
+    time; changes apply immediately and are saved.
+  - Localized UI fonts:
+    Chinese/English -> Microsoft JhengHei;
+    Japanese -> Meiryo UI; Korean -> Malgun Gothic.
+    The font changes automatically with the selected language.
+  - Start Menu shortcut names follow the selected language:
+      Traditional Chinese ".Val拉伸工具" / English ".Val Stretch Tool" /
+      Japanese ".Val引き伸ばしツール" / Korean ".Val스트레칭 도구".
+      If the language is changed after installation, the program automatically
+      renames the existing Start Menu shortcut.
+  - Translation resources use the standard .NET resx format
+    (i18n\Lang.<culture>.resx). I18n.cs loads and caches them at runtime;
+    missing keys fall back to English.
+    To add a language:
+      1. Add i18n\Lang.<culture>.resx.
+      2. Add the culture code to $cultures in build.ps1.
+      3. Register the display name and UI font in I18n.Cultures.
 
-Command-line mode (advanced / debugging):
-    TrueRes.exe --info          show the current primary resolution
-    TrueRes.exe 1280 720        switch to 1280x720 (auto highest refresh rate)
-    TrueRes.exe 1280 720 360    switch to 1280x720 @ 360Hz
+[Command-Line Mode (Advanced / Debugging)]
+  TrueRes.exe --info          Display the current primary monitor resolution
+  TrueRes.exe 1280 720        Switch to 1280x720 (automatically detect highest refresh rate)
+  TrueRes.exe 1280 720 360    Switch to 1280x720 @ 360Hz
 
-How it works:
-    - EnumDisplayDevices finds the primary device; only the primary is ever changed
-    - All supported display modes are enumerated first:
-      * auto mode: pick the highest refresh rate for that resolution
-      * manual mode: pick the closest one not above the target (or the highest)
-    - If no matching mode exists, the current settings are patched as a base
-      (best effort) and the driver's return code is logged
+[Operation Logic]
+  - Uses EnumDisplayDevices to find the primary display device.
+    Only the primary monitor is changed; other monitors are not affected.
+  - Enumerates all display modes supported by the primary monitor:
+      * Automatic mode: choose the highest refresh rate for the resolution.
+      * Manual mode: choose the closest refresh rate that does not exceed
+        the entered value (if all available rates exceed it, choose the highest).
+  - If Windows cannot detect an exact matching mode, the program still makes
+    a best-effort attempt based on the current settings and records the
+    display driver's return result in the log.
 
-About "native resolution":
-    Windows APIs cannot reliably report a monitor's "recommended resolution"
-    (some 2K panels advertise 4K in their EDID), so the first row offers the three
-    major native resolutions directly.
+[About "Native Resolution"]
+  Windows public APIs cannot reliably retrieve a monitor's "recommended
+  resolution". Some 2K monitors advertise 4K in their EDID, so blindly
+  selecting the highest mode may choose the wrong resolution.
+  Therefore, the first row provides three common native-resolution buttons.
 
-Rebuild:
-    Right-click build.ps1 -> Run with PowerShell
-    (Uses the .NET Framework built-in csc.exe; i18n\*.resx files are embedded into the
-     exe; produces a single portable TrueRes.exe for Windows 10/11 with no runtime
-     install and no resx files needed; also references the system-bundled
-     System.Management.dll for the WMI monitor check)
+[Recompiling]
+  Right-click build.ps1 -> Run with PowerShell.
+  (Uses the .NET Framework built-in csc.exe. The i18n\*.resx files are embedded
+  into the executable during compilation, producing a single TrueRes.exe.
+  Copy it to any Windows 10/11 computer and run it directly; no framework
+  installation or resx files are required. The system's built-in
+  System.Management.dll is also referenced for WMI monitor detection.)
 
-Files:
-    TrueRes.exe           main program (built output)
-    Program.cs            window UI + main logic + CLI + custom-res store + monitor lamp
-                          + true-stretch tutorial dialog
-    Display.cs            display P/Invoke (EnumDisplaySettings / ChangeDisplaySettingsEx etc.)
-    MonitorCheck.cs       monitor-disable status check (WMI Win32_PnPEntity)
-    I18n.cs               i18n module: resx loading (cache + fallback), locale detection,
-                          language / font size / theme settings persistence
-    i18n\                 translation resources Lang.zh-TW / en-US / ja-JP / ko-KR .resx
-                          (standard resx format, editable in the VS resource editor,
-                          embedded into the exe at build time)
-    Theme.cs              dark/light theme (follow/light/dark + dark palette constants
-                          + lamp colors)
-    build.ps1             build script
-    README.zh-TW.txt      Traditional Chinese README
-    README.en-US.txt      this file (English)
-    README.ja-JP.txt      Japanese README
-    README.ko-KR.txt      Korean README
-    save_custom_res.json  custom resolution store (auto-created on first add,
-                          next to the exe)
-    save_settings.json    language / font size / theme / monitor auto-check settings
-                          (auto-created on first launch, next to the exe)
+[Files]
+  TrueRes.exe           Main program (generated after compilation)
+  Program.cs            Window interface + main logic + command-line mode
+                        + custom resolution storage + monitor indicator
+                        + true-stretch guide dialog
+  Display.cs            Display P/Invoke (EnumDisplaySettings /
+                        ChangeDisplaySettingsEx, etc.)
+  MonitorCheck.cs       Monitor-disable status check (WMI Win32_PnPEntity)
+  I18n.cs               i18n module: resx loading (cache + fallback),
+                        locale detection, language/font-size/theme settings
+  i18n\                 Four language resources: Lang.zh-TW / en-US /
+                        ja-JP / ko-KR .resx (standard resx format; editable
+                        with Visual Studio resource tools; embedded at build)
+  Theme.cs              Light/dark themes (follow system/light/dark,
+                        dark-theme color constants and indicator colors)
+  build.ps1             Build script
+  README.zh-TW.txt      Traditional Chinese version
+  README.en-US.txt      English version
+  README.ja-JP.txt      Japanese version
+  README.ko-KR.txt      Korean version
+  save_custom_res.json  Custom-resolution save file (created automatically
+                        when the first custom resolution is added; stored
+                        in the same directory as the exe)
+  save_settings.json    Settings for language, font size, theme, and automatic
+                        monitor checks (created on first launch; stored in
+                        the same directory as the exe)
 
-GitHub & feedback:
-    - Repository: https://github.com/lIIIlIlllI/Val-TrueResTool
-    - If you find any translation or content errors in the app or the tutorial,
-      please leave a comment on the GitHub page
+[Disclaimer and Usage Warnings]
+  - Unofficial third-party tool: VAL-TrueRes is an independently developed
+    third-party desktop utility. It is not affiliated with, sponsored by,
+    endorsed by, or authorized by Riot Games, VALORANT, Microsoft, or any
+    graphics-card or monitor manufacturer.
+  - During-match restrictions: Never change the resolution or operate this
+    tool during a match, while matchmaking is in progress, on a loading
+    screen, or during anti-cheat scanning. Finish changing and verifying
+    the resolution before entering the matchmaking queue, or wait until
+    you have finished using the tool and left the match before queuing again.
+  - Account and hardware risks: The author is not responsible for account
+    warnings, bans, rating losses, black screens, out-of-range signals,
+    driver resets, or any other damage resulting from use of this tool,
+    custom timings, or the stretch procedure. The software is provided
+    "AS IS", without any warranty.
+
+[Copyright and Attribution]
+  - All rights reserved:
+    Copyright (c) 2026 x3Nyan (GitHub: lIIIlIlllI)
+    This repository does not grant an open-source or modification license.
+    Without prior written permission from the copyright holder, modifying,
+    adapting, reverse-engineering, redistributing, or commercially using
+    this software in any form is strictly prohibited.
+    (Note: This repository currently does not include a separate LICENSE file;
+    this notice governs the use of its contents.)
+  - Third-party trademarks and materials:
+    Trademarks and copyrights for "VALORANT", "Windows", ".NET Framework",
+    hardware models, and tutorial videos belong to their respective owners
+    and are mentioned for reference only.
+
+[GitHub and Feedback]
+  - Repository: https://github.com/lIIIlIlllI/Val-TrueResTool
+  - If you find translation errors or inaccuracies in the software or guide,
+    please report them on the GitHub page.
+================================================================================
