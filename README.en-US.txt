@@ -54,8 +54,9 @@ VAL-TrueRes - Main Monitor Resolution Quick Switch Tool
   ■ Right column (top to bottom)
     0. Top:
        - Font-size buttons "a" (smaller) / "A" (larger)
-         (1.5pt increments, range 10.5~19.5pt; the entire interface scales
-         proportionally; settings are saved in save_settings.json).
+         (1pt increments, range 6~40pt, default 12pt; all text - buttons, frames,
+         spacing and line spacing - scales proportionally together; settings are
+         saved in save_settings.json).
        - Language drop-down menu.
        - A separate "Theme mode" row below, with three buttons inside a
          rectangular frame: "Follow system / Light / Dark".

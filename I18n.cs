@@ -58,10 +58,10 @@ namespace TrueRes
         /// <summary>是否第一次執行（尚未產生 save_settings.json）。</summary>
         public static bool FirstRun;
 
-        /// <summary>UI 字型大小（PT）。</summary>
-        public const double FontSizeBase = 13.5;
-        public const double FontSizeMin = 10.5;
-        public const double FontSizeMax = 19.5;
+        /// <summary>UI 字型大小（PT）：預設 12、最小 6、最大 40；a/A 按鈕級距 1pt。</summary>
+        public const double FontSizeBase = 12;
+        public const double FontSizeMin = 6;
+        public const double FontSizeMax = 40;
         public static double FontSize = FontSizeBase;
 
         /// <summary>主題模式：0=跟隨系統、1=淺色、2=深色（見 Theme.cs）。</summary>
@@ -201,7 +201,7 @@ namespace TrueRes
         /// <summary>儲存字型大小並寫入設定檔。</summary>
         public static void SaveFontSize(double size)
         {
-            FontSize = size;
+            FontSize = size < FontSizeMin ? FontSizeMin : (size > FontSizeMax ? FontSizeMax : size);
             SaveSettings();
         }
 
@@ -250,7 +250,7 @@ namespace TrueRes
                             int c = t.IndexOf(':');
                             if (c >= 0 && double.TryParse(t.Substring(c + 1).Trim().TrimEnd(','),
                                 NumberStyles.Any, CultureInfo.InvariantCulture, out fs) && fs > 0)
-                                FontSize = fs;
+                                FontSize = fs < FontSizeMin ? FontSizeMin : (fs > FontSizeMax ? FontSizeMax : fs);
                         }
                         else if (t.StartsWith("\"theme\""))
                         {

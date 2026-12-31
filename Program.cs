@@ -9,8 +9,8 @@ using System.Threading;
 using System.Windows.Forms;
 
 // 版本戳記：與「文件\Val-TrueRes」已安裝副本比對、以及 GitHub 更新檢查用
-[assembly: System.Reflection.AssemblyVersion("1.2.1.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.2.1.0")]
+[assembly: System.Reflection.AssemblyVersion("1.3.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.3.0.0")]
 
 namespace TrueRes
 {
@@ -21,7 +21,7 @@ namespace TrueRes
         const int ATTACH_PARENT_PROCESS = -1;
 
         /// <summary>目前軟體版本號（與 GitHub Release tag 比對用）。</summary>
-        public const string AppVersion = "1.2.1";
+        public const string AppVersion = "1.3.0";
 
         [STAThread]
         static int Main(string[] args)
@@ -300,6 +300,7 @@ namespace TrueRes
                 : detected == "ko-KR" ? btnKo
                 : btnEn;
             Theme.ApplyToDialog(dlg);
+            MainForm.ScaleDialog(dlg);
             dlg.ShowDialog();
         }
 
@@ -952,6 +953,7 @@ namespace TrueRes
             // 快照基準版面，再套用已保存的字體大小與目前視窗大小
             SnapshotLayout();
             ApplyLayout();
+            Log("ui font size: " + I18n.FontSize.ToString("0.#") + "pt");
 
             // 主題：套用已保存的模式（含跟隨系統偵測）並更新三按鈕顯示
             ApplyTheme();
@@ -995,10 +997,11 @@ namespace TrueRes
             }
         }
 
-        /// <summary>A-/A+：Word 風格字體大小調整，級距 1.5pt、範圍 10.5~19.5pt，存入設定檔。</summary>
+        /// <summary>A-/A+：字體大小調整，級距 1pt、範圍 6~40pt（預設 12pt），存入設定檔；
+        /// 所有文字與按鈕、框框、間距、行距一起按比例縮放。</summary>
         void ChangeFontSize(int dir)
         {
-            double next = I18n.FontSize + dir * 1.5;
+            double next = I18n.FontSize + dir * 1.0;
             if (next < I18n.FontSizeMin) next = I18n.FontSizeMin;
             if (next > I18n.FontSizeMax) next = I18n.FontSizeMax;
             if (System.Math.Abs(next - I18n.FontSize) < 0.01) return;
@@ -1006,9 +1009,11 @@ namespace TrueRes
             ApplyLayout();
         }
 
-        /// <summary>統一版面入口：依視窗大小等比縮放所有控制件的位置、尺寸與字型大小
-        /// （字型隨控制件同步縮放、取兩軸較小者，避免按鈕框與文字大小不匹配導致溢出）；
-        /// 內容超過目前視窗時自動放大視窗，MinimumSize 隨字型比例。</summary>
+        /// <summary>統一版面入口：字級純由設定驅動（6~40pt、預設 12pt）——
+        /// 所有控制件字型＝基準設計字級×s（s＝FontSize／FontSizeBase）、表單字型＝設定值；
+        /// 控制件座標／尺寸依視窗比例縮放（視窗處於最小尺寸時比例即等於 s，
+        /// 亦即按鈕、框框、間距、行距隨字級一起變）；使用者放大視窗時仍等比填滿；
+        /// 內容超過目前視窗時自動放大視窗，MinimumSize 隨字級比例。</summary>
         void ApplyLayout()
         {
             double s = I18n.FontSize / I18n.FontSizeBase;
@@ -1023,8 +1028,7 @@ namespace TrueRes
             MinimumSize = new Size(needW, needH);
             double kx = ClientSize.Width / 1120.0;
             double ky = ClientSize.Height / 700.0;
-            double fs = System.Math.Min(kx, ky);
-            Font = new Font(I18n.FontFamily(), (float)(I18n.FontSizeBase * fs));
+            Font = new Font(I18n.FontFamily(), (float)I18n.FontSize);
             foreach (LayoutItem item in _layout)
             {
                 item.C.Bounds = new Rectangle(
@@ -1032,12 +1036,47 @@ namespace TrueRes
                     (int)System.Math.Round(item.B.Y * ky),
                     (int)System.Math.Round(item.B.Width * kx),
                     (int)System.Math.Round(item.B.Height * ky));
-                item.C.Font = new Font(I18n.FontFamily(), (float)(item.F.Size * fs));
+                item.C.Font = new Font(I18n.FontFamily(), (float)(item.F.Size * s));
             }
             PlaceSplitter();
             UpdateThemeButtons();   // 主題三按鈕的文字/粗體/高亮隨狀態而異，縮放後重設
             RelayoutLog();
             RelayoutRightBottom();
+        }
+
+        /// <summary>整數比例縮放 helper：基準像素×s 後四捨五入（對話框／教學頁幾何縮放用）。</summary>
+        static int Scl(int v, double s)
+        {
+            return (int)System.Math.Round(v * s);
+        }
+
+        /// <summary>對話框一次性等比縮放：以構築時的版面／字型／視窗大小為基準，
+        /// 全部乘上目前 UI 字級比例 s（各控制件 bounds 與字型大小、對話框字型與 ClientSize）；
+        /// 於 ShowDialog 前呼叫一次。對話框每次顯示都是新建構的，故不需快照快取。</summary>
+        internal static void ScaleDialog(Form dlg)
+        {
+            double s = I18n.FontSize / I18n.FontSizeBase;
+            if (System.Math.Abs(s - 1.0) < 0.001) return;
+            List<Control> all = new List<Control>();
+            CollectControls(dlg.Controls, all);
+            foreach (Control c in all)
+            {
+                c.Bounds = new Rectangle(
+                    Scl(c.Bounds.X, s), Scl(c.Bounds.Y, s),
+                    Scl(c.Bounds.Width, s), Scl(c.Bounds.Height, s));
+                c.Font = new Font(c.Font.FontFamily, (float)(c.Font.Size * s));
+            }
+            dlg.Font = new Font(dlg.Font.FontFamily, (float)(dlg.Font.Size * s));
+            dlg.ClientSize = new Size(Scl(dlg.ClientSize.Width, s), Scl(dlg.ClientSize.Height, s));
+        }
+
+        static void CollectControls(Control.ControlCollection cc, List<Control> into)
+        {
+            foreach (Control c in cc)
+            {
+                into.Add(c);
+                CollectControls(c.Controls, into);
+            }
         }
 
         /// <summary>左右分界欄：位置由 _splitXBase 決定、寬度為左右區塊中間的間隙，游標為水平雙箭頭。</summary>
@@ -1139,7 +1178,8 @@ namespace TrueRes
             base.OnFormClosing(e);
         }
 
-        /// <summary>--selftest-layout 用：把視窗設為 1.5 倍後驗證控制件座標、字型同步縮放與分界欄位置。</summary>
+        /// <summary>--selftest-layout 用：把視窗設為 1.5 倍後驗證控制件座標隨視窗比例縮放、
+        /// 字型純由設定字級驅動（不隨視窗比例漂移）與分界欄位置。</summary>
         internal string SelfTestLayoutReport()
         {
             StringBuilder sb = new StringBuilder();
@@ -1152,7 +1192,7 @@ namespace TrueRes
                 (int)System.Math.Round(424 * kx), (int)System.Math.Round(34 * ky));
             sb.AppendLine("btnInstall bounds " + btnInstall.Bounds + " expect " + expBtn +
                 (btnInstall.Bounds == expBtn ? " PASS" : " FAIL"));
-            double fsExp = I18n.FontSizeBase * System.Math.Min(kx, ky);
+            double fsExp = I18n.FontSize;   // 字級純由設定驅動：不隨視窗比例漂移
             sb.AppendLine("btnInstall font " + btnInstall.Font.Size + " expect " + fsExp +
                 (System.Math.Abs(btnInstall.Font.Size - fsExp) < 0.01 ? " PASS" : " FAIL"));
             int gw = (int)System.Math.Round(24 * kx);
@@ -1271,6 +1311,7 @@ namespace TrueRes
                 }
             };
             dlg.ClientSize = new Size(w, btnY + 34 + 14);
+            ScaleDialog(dlg);
             dlg.ShowDialog(this);
         }
 
@@ -1476,6 +1517,7 @@ namespace TrueRes
             if (txtLog != null)
                 txtLog.Font = new Font(I18n.FontFamily(), 12.75F * (float)(I18n.FontSize / I18n.FontSizeBase));
             UpdateThemeButtons();
+            ApplyLayout();   // 切換語系後字型家族隨語言改變：以基準快照重設所有控制件的字型家族／大小
             // 語言選單停在目前語系
             List<string> codes = new List<string>(I18n.Codes);
             int idx = codes.IndexOf(I18n.Code);
@@ -1535,6 +1577,7 @@ namespace TrueRes
             dlg.Controls.Add(ok);
             dlg.AcceptButton = ok;
             dlg.ClientSize = new Size(600, 264 + 34 + 14);
+            ScaleDialog(dlg);
             // 1 秒自動關閉；[確定] 鈕仍可按來提前關閉
             System.Windows.Forms.Timer autoClose = new System.Windows.Forms.Timer();
             autoClose.Interval = 1000;
@@ -1745,6 +1788,7 @@ namespace TrueRes
             dlg.Controls.Add(ok);
             dlg.AcceptButton = ok;
             Theme.ApplyToDialog(dlg);
+            ScaleDialog(dlg);
             dlg.ShowDialog(this);
         }
 
@@ -1812,12 +1856,14 @@ namespace TrueRes
             dlg.StartPosition = FormStartPosition.CenterParent;
             dlg.ShowInTaskbar = false;
             dlg.Font = new Font(I18n.FontFamily(), (float)I18n.FontSize);
-            dlg.ClientSize = new Size(620, 480);
+            // 幾何隨 UI 字級比例縮放（字型本身已是設定 pt 值，不再乘 s）
+            double s = I18n.FontSize / I18n.FontSizeBase;
+            dlg.ClientSize = new Size(Scl(620, s), Scl(480, s));
 
             Font baseF = dlg.Font;
             Label lblTitle = new Label
             {
-                Left = 16, Top = 12, Width = 588, Height = 30, AutoSize = false,
+                Left = Scl(16, s), Top = Scl(12, s), Width = Scl(588, s), Height = Scl(30, s), AutoSize = false,
                 Font = new Font(baseF, FontStyle.Bold),
                 ForeColor = Theme.IsDark() ? Theme.InfoFore : Color.DarkBlue
             };
@@ -1825,13 +1871,13 @@ namespace TrueRes
 
             Label lblPage = new Label
             {
-                Left = 146, Top = 0, Width = 180, Height = 38, AutoSize = false,
+                Left = Scl(146, s), Top = 0, Width = Scl(180, s), Height = Scl(38, s), AutoSize = false,
                 TextAlign = ContentAlignment.MiddleCenter,
                 ForeColor = Theme.IsDark() ? Theme.MutedFore : Color.Gray
             };
-            Button btnPrev = MakeButton(I18n.T("tut_prev"), 16, 0, 110, 38);
-            Button btnNext = MakeButton(I18n.T("tut_next"), 346, 0, 110, 38);
-            Button btnClose = MakeButton(I18n.T("tut_close"), 476, 0, 128, 38);
+            Button btnPrev = MakeButton(I18n.T("tut_prev"), Scl(16, s), 0, Scl(110, s), Scl(38, s));
+            Button btnNext = MakeButton(I18n.T("tut_next"), Scl(346, s), 0, Scl(110, s), Scl(38, s));
+            Button btnClose = MakeButton(I18n.T("tut_close"), Scl(476, s), 0, Scl(128, s), Scl(38, s));
             dlg.Controls.Add(lblPage);
             dlg.Controls.Add(btnPrev);
             dlg.Controls.Add(btnNext);
@@ -1862,9 +1908,9 @@ namespace TrueRes
                 // 解析本文：以「!!」開行的列為紅字粗體警告，其餘為一般文字；連續同類型列併成一個段落
                 string[] lines = I18n.T(key + "_body").Split('\n');
                 Size tsize = TextRenderer.MeasureText(lblTitle.Text, lblTitle.Font,
-                    new Size(588, 0), TextFormatFlags.WordBreak);
+                    new Size(Scl(588, s), 0), TextFormatFlags.WordBreak);
                 lblTitle.Height = tsize.Height;
-                int top = 12 + tsize.Height + 8;
+                int top = Scl(12, s) + tsize.Height + Scl(8, s);
                 int li = 0;
                 while (li < lines.Length)
                 {
@@ -1880,11 +1926,11 @@ namespace TrueRes
                     }
                     string seg = sb.ToString();
                     Size bsize = TextRenderer.MeasureText(seg, warn ? warnFont : baseF,
-                        new Size(588, 0), TextFormatFlags.WordBreak);
+                        new Size(Scl(588, s), 0), TextFormatFlags.WordBreak);
                     // 用 LinkLabel 取代 Label：把本文中的 http(s) 連結變成可點擊超連結
                     LinkLabel sl = new LinkLabel
                     {
-                        Left = 16, Top = top, Width = 588, Height = bsize.Height, AutoSize = false,
+                        Left = Scl(16, s), Top = top, Width = Scl(588, s), Height = bsize.Height, AutoSize = false,
                         Text = seg,
                         Font = warn ? warnFont : baseF,
                         ForeColor = warn ? warnFore : bodyFore,
@@ -1908,11 +1954,11 @@ namespace TrueRes
                     };
                     dlg.Controls.Add(sl);
                     segLabels.Add(sl);
-                    top += bsize.Height + 6;
+                    top += bsize.Height + Scl(6, s);
                 }
-                int btnY = top + 8;
+                int btnY = top + Scl(8, s);
                 lblPage.Top = btnY; btnPrev.Top = btnY; btnNext.Top = btnY; btnClose.Top = btnY;
-                dlg.ClientSize = new Size(620, btnY + 38 + 14);
+                dlg.ClientSize = new Size(Scl(620, s), btnY + Scl(38, s) + Scl(14, s));
                 lblPage.Text = Tf("tut_page", (i + 1).ToString(), TutPageCount.ToString());
                 btnPrev.Enabled = i > 0;
                 btnNext.Enabled = i < TutPageCount - 1;
