@@ -44,6 +44,7 @@ VAL-TrueRes - Main Monitor Resolution Quick Switch Tool
          when accepted (the log shows "driver supports ... applied via override");
          in auto mode it also probes a common ladder above the enumerated maximum
          (200/240/300/360/400/480/600 Hz)
+       - The checked state and the entered refresh rate are saved in save_settings.json and restored on the next launch (the checkbox is never auto-unchecked)
     7. Bottom: Operation log (automatically fills the remaining space)
 
   ■ Right column (top to bottom)
@@ -228,8 +229,8 @@ VAL-TrueRes - Main Monitor Resolution Quick Switch Tool
   save_custom_res.json  Custom-resolution save file (created automatically
                         when the first custom resolution is added; stored
                         in the same directory as the exe)
-  save_settings.json    Settings for language, font size, theme, and automatic
-                        monitor checks (created on first launch; stored in
+  save_settings.json    Settings for language, font size, theme, automatic monitor
+                        checks, and manual refresh-rate state (created on first launch; stored in
                         the same directory as the exe)
 
 [Disclaimer and Usage Warnings]

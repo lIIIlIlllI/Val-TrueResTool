@@ -70,6 +70,12 @@ namespace TrueRes
         /// <summary>是否自動檢查監視器停用狀態（預設勾選：啟動與視窗取得焦點時自動更新燈號；存於 save_settings.json）。</summary>
         public static bool AutoCheck = true;
 
+        /// <summary>「手動指定更新率」是否勾選（存於 save_settings.json；跨啟動保留，不會自動取消勾選）。</summary>
+        public static bool ManualChecked = false;
+
+        /// <summary>手動指定更新率輸入框的數值（存於 save_settings.json；範圍 24~1000）。</summary>
+        public static int ManualHz = 60;
+
         static readonly Dictionary<string, Dictionary<string, string>> Cache =
             new Dictionary<string, Dictionary<string, string>>();
 
@@ -196,7 +202,7 @@ namespace TrueRes
             SaveSettings();
         }
 
-        /// <summary>把語言／字型大小／主題模式寫入 save_settings.json（best-effort，失敗不影響程式）。</summary>
+        /// <summary>把語言／字型大小／主題模式／監視器自動檢查／手動更新率寫入 save_settings.json（best-effort，失敗不影響程式）。</summary>
         public static void SaveSettings()
         {
             try
@@ -206,7 +212,9 @@ namespace TrueRes
                 sb.AppendLine("  \"language\": \"" + Code + "\",");
                 sb.AppendLine("  \"fontSize\": " + FontSize.ToString("0.#", CultureInfo.InvariantCulture) + ",");
                 sb.AppendLine("  \"theme\": " + ThemeMode + ",");
-                sb.AppendLine("  \"autoCheck\": " + (AutoCheck ? "true" : "false"));
+                sb.AppendLine("  \"autoCheck\": " + (AutoCheck ? "true" : "false") + ",");
+                sb.AppendLine("  \"manualRefresh\": " + (ManualChecked ? "true" : "false") + ",");
+                sb.AppendLine("  \"manualHz\": " + ManualHz);
                 sb.AppendLine("}");
                 File.WriteAllText(SettingsPath, sb.ToString(), new UTF8Encoding(false));
             }
@@ -257,6 +265,24 @@ namespace TrueRes
                                 if (v == "false") AutoCheck = false;
                                 else if (v == "true") AutoCheck = true;
                             }
+                        }
+                        else if (t.StartsWith("\"manualRefresh\""))
+                        {
+                            int c = t.IndexOf(':');
+                            if (c >= 0)
+                            {
+                                string v = t.Substring(c + 1).Trim().TrimEnd(',');
+                                if (v == "false") ManualChecked = false;
+                                else if (v == "true") ManualChecked = true;
+                            }
+                        }
+                        else if (t.StartsWith("\"manualHz\""))
+                        {
+                            int c = t.IndexOf(':');
+                            int hz;
+                            if (c >= 0 && int.TryParse(t.Substring(c + 1).Trim().TrimEnd(','), out hz)
+                                && hz >= 24 && hz <= 1000)
+                                ManualHz = hz;
                         }
                     }
                     // 驗證語言代碼有效性

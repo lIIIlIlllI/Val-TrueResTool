@@ -530,15 +530,26 @@ namespace TrueRes
             Controls.Add(lblHintRightClick);
 
             // 更新率設定：勾選 = 手動指定；不勾 = 自動偵測最高更新率
+            // 勾選狀態與輸入數值存於 save_settings.json，跨啟動保留（不會自動取消勾選）
             chkManual = new CheckBox
             {
                 Left = 12, Top = 308, Width = 500, Height = 30, AutoSize = false,
                 Text = I18n.T("chk_manual"),
-                Checked = false
+                Checked = I18n.ManualChecked
             };
             Controls.Add(chkManual);
-            numHz = MakeNumeric(540, 307, 80, 1000, 24, 60);
+            numHz = MakeNumeric(540, 307, 80, 1000, 24, I18n.ManualHz);
             Controls.Add(numHz);
+            chkManual.CheckedChanged += delegate
+            {
+                I18n.ManualChecked = chkManual.Checked;
+                I18n.SaveSettings();
+            };
+            numHz.ValueChanged += delegate
+            {
+                I18n.ManualHz = (int)numHz.Value;
+                I18n.SaveSettings();
+            };
             Controls.Add(new Label { Left = 624, Top = 311, Width = 34, Height = 22, Text = "Hz" });
 
             // 紅色說明（緊接在「手動指定更新率」下方）
