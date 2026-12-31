@@ -67,6 +67,9 @@ namespace TrueRes
         /// <summary>主題模式：0=跟隨系統、1=淺色、2=深色（見 Theme.cs）。</summary>
         public static int ThemeMode;
 
+        /// <summary>是否自動檢查監視器停用狀態（預設勾選：啟動與視窗取得焦點時自動更新燈號；存於 save_settings.json）。</summary>
+        public static bool AutoCheck = true;
+
         static readonly Dictionary<string, Dictionary<string, string>> Cache =
             new Dictionary<string, Dictionary<string, string>>();
 
@@ -202,7 +205,8 @@ namespace TrueRes
                 sb.AppendLine("{");
                 sb.AppendLine("  \"language\": \"" + Code + "\",");
                 sb.AppendLine("  \"fontSize\": " + FontSize.ToString("0.#", CultureInfo.InvariantCulture) + ",");
-                sb.AppendLine("  \"theme\": " + ThemeMode);
+                sb.AppendLine("  \"theme\": " + ThemeMode + ",");
+                sb.AppendLine("  \"autoCheck\": " + (AutoCheck ? "true" : "false"));
                 sb.AppendLine("}");
                 File.WriteAllText(SettingsPath, sb.ToString(), new UTF8Encoding(false));
             }
@@ -243,6 +247,16 @@ namespace TrueRes
                             if (c >= 0 && int.TryParse(t.Substring(c + 1).Trim().TrimEnd(','), out tm)
                                 && tm >= 0 && tm <= 2)
                                 ThemeMode = tm;
+                        }
+                        else if (t.StartsWith("\"autoCheck\""))
+                        {
+                            int c = t.IndexOf(':');
+                            if (c >= 0)
+                            {
+                                string v = t.Substring(c + 1).Trim().TrimEnd(',');
+                                if (v == "false") AutoCheck = false;
+                                else if (v == "true") AutoCheck = true;
+                            }
                         }
                     }
                     // 驗證語言代碼有效性

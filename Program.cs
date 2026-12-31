@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Drawing;
 using System.Runtime.InteropServices;
+using System.Text.RegularExpressions;
 using System.Windows.Forms;
 
 namespace TrueRes
@@ -308,6 +310,8 @@ namespace TrueRes
         private Button btnAdd, btnInstall, btnFontMinus, btnFontPlus;
         private Label lblMonLamp, lblMonStatus, lblMonHowto;
         private Button btnTutorial;
+        private CheckBox chkAutoMonitor;
+        private Button btnRecheck;
         private int _monLastCheck = -1000000;
         private Panel pnlTheme;
         private Button btnThemeFollow, btnThemeLight, btnThemeDark;
@@ -334,8 +338,8 @@ namespace TrueRes
             FormBorderStyle = FormBorderStyle.Sizable;   // 使用者可拖曳邊框調整視窗大小
             MaximizeBox = true;
             StartPosition = FormStartPosition.CenterScreen;
-            ClientSize = new Size(672, 1014);
-            MinimumSize = new Size(672, 1014);
+            ClientSize = new Size(1120, 700);
+            MinimumSize = new Size(1120, 700);
             Font = new Font(I18n.FontFamily(), (float)I18n.FontSizeBase);
             store = new CustomResStore();
 
@@ -349,10 +353,10 @@ namespace TrueRes
 
             // 字型大小按鈕（縮小用小寫 a / 放大用大寫 A）與語言選單，排在第二列
             // 高度 30px：韓文 Malgun Gothic 行高較大，避免按鈕文字被截斷
-            btnFontMinus = MakeButton("a", 12, 34, 38, 30);
+            btnFontMinus = MakeButton("a", 684, 8, 38, 30);
             btnFontMinus.Click += delegate { ChangeFontSize(-1); };
             Controls.Add(btnFontMinus);
-            btnFontPlus = MakeButton("A", 54, 34, 38, 30);
+            btnFontPlus = MakeButton("A", 726, 8, 38, 30);
             btnFontPlus.Click += delegate { ChangeFontSize(+1); };
             Controls.Add(btnFontPlus);
 
@@ -360,12 +364,12 @@ namespace TrueRes
             // 點擊直接切換；目前模式的按鈕以粗體＋高亮底色標示
             pnlTheme = new Panel
             {
-                Left = 12, Top = 68, Width = 310, Height = 38,
+                Left = 684, Top = 46, Width = 424, Height = 38,
                 BorderStyle = BorderStyle.FixedSingle
             };
-            btnThemeFollow = MakeButton(I18n.T("theme_follow"), 6, 4, 118, 30);
-            btnThemeLight = MakeButton(I18n.T("theme_light"), 128, 4, 86, 30);
-            btnThemeDark = MakeButton(I18n.T("theme_dark"), 218, 4, 86, 30);
+            btnThemeFollow = MakeButton(I18n.T("theme_follow"), 6, 4, 150, 30);
+            btnThemeLight = MakeButton(I18n.T("theme_light"), 162, 4, 120, 30);
+            btnThemeDark = MakeButton(I18n.T("theme_dark"), 288, 4, 120, 30);
             btnThemeFollow.Click += delegate { SetThemeMode(Theme.FollowSystem); };
             btnThemeLight.Click += delegate { SetThemeMode(Theme.Light); };
             btnThemeDark.Click += delegate { SetThemeMode(Theme.Dark); };
@@ -377,13 +381,13 @@ namespace TrueRes
             // 右上角：語言下拉式選單（預設依系統語系，可隨時切換，方便日後新增語言）
             lblLang = new Label
             {
-                Left = 470, Top = 39, Width = 66, Height = 22, AutoSize = false,
+                Left = 830, Top = 13, Width = 60, Height = 22, AutoSize = false,
                 Text = I18n.T("lang_label"), ForeColor = Color.Gray
             };
             Controls.Add(lblLang);
             cmbLang = new ComboBox
             {
-                Left = 538, Top = 36, Width = 122, Height = 26,
+                Left = 894, Top = 10, Width = 214, Height = 26,
                 DropDownStyle = ComboBoxStyle.DropDownList
             };
             List<string> codes = new List<string>(I18n.Codes);
@@ -402,27 +406,27 @@ namespace TrueRes
             Controls.Add(cmbLang);
 
             // 第一排：原生（三大原生解析度）
-            AddRow(112, 0, new string[] { "1920 x 1080", "2560 x 1440", "3840 x 2160" },
+            AddRow(40, 0, new string[] { "1920 x 1080", "2560 x 1440", "3840 x 2160" },
                 new int[][] { new[] { 1920, 1080 }, new[] { 2560, 1440 }, new[] { 3840, 2160 } });
 
             // 第二排：過度解析度
-            AddRow(156, 1, new string[] { "1280 x 720", "1024 x 768" },
+            AddRow(84, 1, new string[] { "1280 x 720", "1024 x 768" },
                 new int[][] { new[] { 1280, 720 }, new[] { 1024, 768 } });
 
             // 第三排：4:3 解析度
-            AddRow(200, 2, new string[] { "1440 x 1080", "1920 x 1440", "2880 x 2160" },
+            AddRow(128, 2, new string[] { "1440 x 1080", "1920 x 1440", "2880 x 2160" },
                 new int[][] { new[] { 1440, 1080 }, new[] { 1920, 1440 }, new[] { 2880, 2160 } });
 
             // 第四排：其他
-            AddRow(244, 3, new string[] { "1568 x 1080", "1680 x 1050", "2088 x 1440", "2090 x 1440" },
+            AddRow(172, 3, new string[] { "1568 x 1080", "1680 x 1050", "2088 x 1440", "2090 x 1440" },
                 new int[][] { new[] { 1568, 1080 }, new[] { 1680, 1050 }, new[] { 2088, 1440 }, new[] { 2090, 1440 } });
 
             // 第五排：自訂（3 個位置，存 save_custom_res.json）
-            rowLabels[4] = MakeRowLabel(288, "row_custom");
+            rowLabels[4] = MakeRowLabel(216, "row_custom");
             for (int i = 0; i < CustomResStore.SlotCount; i++)
             {
                 int slot = i;
-                Button b = MakeButton(store.SlotText(i), BtnX + i * (BtnW + BtnGap), 288, BtnW, BtnH);
+                Button b = MakeButton(store.SlotText(i), BtnX + i * (BtnW + BtnGap), 216, BtnW, BtnH);
                 b.ForeColor = store.IsEmpty(i) ? Color.Gray : Color.DarkGreen;
                 b.Click += delegate
                 {
@@ -457,13 +461,13 @@ namespace TrueRes
                 Controls.Add(b);
             }
             // 加入自訂解析度（寬 x 高）
-            rowLabels[5] = MakeRowLabel(332, "row_add_custom");
-            numW = MakeNumeric(BtnX, 332, 90, 7680, 320, 1280);
-            numH = MakeNumeric(BtnX + 116, 332, 90, 4320, 240, 720);
+            rowLabels[5] = MakeRowLabel(260, "row_add_custom");
+            numW = MakeNumeric(BtnX, 260, 90, 7680, 320, 1280);
+            numH = MakeNumeric(BtnX + 116, 260, 90, 4320, 240, 720);
             Controls.Add(numW);
             Controls.Add(numH);
-            Controls.Add(new Label { Left = BtnX + 94, Top = 336, Width = 14, Height = 22, Text = "x" });
-            btnAdd = MakeButton(I18n.T("btn_add_custom"), BtnX + 214, 331, 150, 30);
+            Controls.Add(new Label { Left = BtnX + 94, Top = 264, Width = 14, Height = 22, Text = "x" });
+            btnAdd = MakeButton(I18n.T("btn_add_custom"), BtnX + 214, 259, 150, 30);
             btnAdd.Click += delegate
             {
                 int w = (int)numW.Value, h = (int)numH.Value;
@@ -482,7 +486,7 @@ namespace TrueRes
             Controls.Add(btnAdd);
             lblHintRightClick = new Label
             {
-                Left = BtnX + 372, Top = 336, Width = 190, Height = 22, AutoSize = false,
+                Left = BtnX + 372, Top = 264, Width = 190, Height = 22, AutoSize = false,
                 Text = I18n.T("hint_right_click"),
                 ForeColor = Color.Gray
             };
@@ -491,42 +495,44 @@ namespace TrueRes
             // 更新率設定：勾選 = 手動指定；不勾 = 自動偵測最高更新率
             chkManual = new CheckBox
             {
-                Left = 12, Top = 380, Width = 500, Height = 30, AutoSize = false,
+                Left = 12, Top = 308, Width = 500, Height = 30, AutoSize = false,
                 Text = I18n.T("chk_manual"),
                 Checked = false
             };
             Controls.Add(chkManual);
-            numHz = MakeNumeric(540, 379, 80, 1000, 24, 60);
+            numHz = MakeNumeric(540, 307, 80, 1000, 24, 60);
             Controls.Add(numHz);
-            Controls.Add(new Label { Left = 624, Top = 383, Width = 34, Height = 22, Text = "Hz" });
+            Controls.Add(new Label { Left = 624, Top = 311, Width = 34, Height = 22, Text = "Hz" });
 
             // 紅色說明（緊接在「手動指定更新率」下方）
             lblRedDesc = new Label
             {
-                Left = 12, Top = 416, Width = 648, Height = 118, AutoSize = false,
+                Left = 12, Top = 344, Width = 648, Height = 118, AutoSize = false,
                 ForeColor = Color.Red,
                 Text = I18n.T("red_desc")
             };
             Controls.Add(lblRedDesc);
 
-            // 一鍵安裝：複製到文件\Val-TrueRes + 建立開始選單捷徑
-            btnInstall = MakeButton(I18n.T("btn_install"), 12, 542, 305, 34);
+            // 一鍵安裝：複製到文件\Val-TrueRes + 建立開始選單捷徑（右上區塊）
+            btnInstall = MakeButton(I18n.T("btn_install"), 684, 96, 424, 34);
             btnInstall.Click += delegate { InstallToStartMenu(); };
             Controls.Add(btnInstall);
 
-            // 安裝按鈕的作用與後續開啟方式提示
+            // 安裝按鈕的作用與後續開啟方式提示（高度由 RelayoutRightBottom 拉伸填滿右側中段）
             lblInstallHint = new Label
             {
-                Left = 12, Top = 582, Width = 648, Height = 140, AutoSize = false,
+                Left = 684, Top = 136, Width = 424, Height = 200, AutoSize = false,
                 ForeColor = Color.DarkSlateGray,
                 Text = Tt("install_hint")
             };
             Controls.Add(lblInstallHint);
 
+            // 右下區塊（燈號列／自動檢查＋重新檢查／文字教學列／教學按鈕）的實際座標
+            // 由 RelayoutRightBottom() 錨定視窗底部計算，這裡只給基準佔位值
             // 監視器停用檢查燈號列：綠＝全部已停用／黃＝尚有未停用／紅＝全部未停用／灰＝查詢失敗或偵測不到
             lblMonLamp = new Label
             {
-                Left = 12, Top = 728, Width = 26, Height = 28,
+                Left = 684, Top = 534, Width = 26, Height = 28,
                 Text = "\u25CF",
                 Font = new Font(I18n.FontFamily(), 18F),
                 ForeColor = Color.Gray
@@ -534,7 +540,7 @@ namespace TrueRes
             Controls.Add(lblMonLamp);
             lblMonStatus = new Label
             {
-                Left = 44, Top = 731, Width = 616, Height = 24, AutoSize = false,
+                Left = 716, Top = 537, Width = 392, Height = 24, AutoSize = false,
                 Text = "",
                 ForeColor = Color.DarkSlateGray
             };
@@ -543,21 +549,39 @@ namespace TrueRes
             // 燈號下方的文字教學列（僅黃燈／紅燈時顯示：如何到裝置管理員停用監視器）
             lblMonHowto = new Label
             {
-                Left = 12, Top = 760, Width = 648, Height = 46, AutoSize = false,
+                Left = 684, Top = 568, Width = 424, Height = 46, AutoSize = false,
                 Text = I18n.T("mon_disable_howto"),
                 ForeColor = Color.DarkSlateGray,
                 Visible = false
             };
             Controls.Add(lblMonHowto);
 
+            // 自動檢查勾選框（預設勾選：啟動與視窗取得焦點時自動更新燈號；狀態存入 save_settings.json）
+            // ＋手動「重新檢查」按鈕（不受勾選影響，隨時可強制重查一次）
+            chkAutoMonitor = new CheckBox
+            {
+                Left = 684, Top = 620, Width = 150, Height = 26, AutoSize = false,
+                Text = I18n.T("chk_auto_monitor"),
+                Checked = I18n.AutoCheck
+            };
+            chkAutoMonitor.CheckedChanged += delegate
+            {
+                I18n.AutoCheck = chkAutoMonitor.Checked;
+                I18n.SaveSettings();
+            };
+            Controls.Add(chkAutoMonitor);
+            btnRecheck = MakeButton(I18n.T("btn_recheck"), 988, 620, 120, 30);
+            btnRecheck.Click += delegate { RefreshMonitorLamp(true); };
+            Controls.Add(btnRecheck);
+
             // 真實拉伸教學按鈕：開啟可翻頁的文字教學彈窗
-            btnTutorial = MakeButton(I18n.T("btn_tutorial"), 12, 810, 300, 34);
+            btnTutorial = MakeButton(I18n.T("btn_tutorial"), 684, 656, 424, 34);
             btnTutorial.Click += delegate { ShowTutorialDialog(); };
             Controls.Add(btnTutorial);
 
             txtLog = new TextBox
             {
-                Left = 12, Top = 848, Width = 648, Height = 156,
+                Left = 12, Top = 474, Width = 648, Height = 216,
                 Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical,
                 BackColor = Color.White, TabStop = false,
                 Font = new Font(I18n.FontFamily(), 12.75F)
@@ -568,12 +592,13 @@ namespace TrueRes
             SnapshotLayout();
             if (System.Math.Abs(I18n.FontSize - I18n.FontSizeBase) > 0.01)
                 ApplyFontScale(I18n.FontSize / I18n.FontSizeBase);
+            RelayoutRightBottom();
 
             // 主題：套用已保存的模式（含跟隨系統偵測）並更新三按鈕顯示
             ApplyTheme();
             UpdateThemeButtons();
 
-            Shown += delegate { RefreshInfo(); CheckConfigWritable(); CheckInstalledReminder(); RefreshMonitorLamp(true); Log(I18n.T("msg_translation_note")); };
+            Shown += delegate { RefreshInfo(); CheckConfigWritable(); CheckInstalledReminder(); if (I18n.AutoCheck) RefreshMonitorLamp(true); Log(I18n.T("msg_translation_note")); };
             // 「跟隨系統」模式：視窗取得焦點時重新檢查系統主題，被變更就跟著換
             Activated += delegate
             {
@@ -582,7 +607,7 @@ namespace TrueRes
                     ApplyTheme();
                     UpdateThemeButtons();
                 }
-                RefreshMonitorLamp(false);   // 節流 3 秒：從裝置管理員切換監視器停用狀態後回到本窗，燈號自動更新
+                if (I18n.AutoCheck) RefreshMonitorLamp(false);   // 節流 3 秒：從裝置管理員切換監視器停用狀態後回到本窗，燈號自動更新（「自動檢查」關閉時不自動更新，可改按「重新檢查」）
             };
         }
 
@@ -611,8 +636,8 @@ namespace TrueRes
         /// <summary>所有控制件與字型按比例縮放；內容超過目前視窗時自動放大視窗。</summary>
         void ApplyFontScale(double s)
         {
-            int needW = (int)System.Math.Round(672 * s);
-            int needH = (int)System.Math.Round(1014 * s);
+            int needW = (int)System.Math.Round(1120 * s);
+            int needH = (int)System.Math.Round(700 * s);
             if (ClientSize.Width < needW || ClientSize.Height < needH)
             {
                 ClientSize = new Size(
@@ -631,26 +656,78 @@ namespace TrueRes
             }
             UpdateThemeButtons();   // 主題三按鈕的文字/粗體/高亮隨狀態而異，縮放後重設
             RelayoutLog();
+            RelayoutRightBottom();
         }
 
-        /// <summary>記錄區永遠填滿剩餘空間（視窗調整大小時跟著拉伸）。</summary>
+        /// <summary>記錄區永遠填滿左下剩餘空間（視窗調整大小時跟著拉伸）。</summary>
         void RelayoutLog()
         {
             if (txtLog == null) return;
             double s = I18n.FontSize / I18n.FontSizeBase;
             int left = (int)System.Math.Round(12 * s);
-            int top = (int)System.Math.Round(848 * s);
-            int w = ClientSize.Width - left * 2;
+            int top = (int)System.Math.Round(474 * s);
+            int w = (int)System.Math.Round(648 * s);
             int h = ClientSize.Height - top - (int)System.Math.Round(10 * s);
             if (w < 100) w = 100;
             if (h < 40) h = 40;
             txtLog.Bounds = new Rectangle(left, top, w, h);
         }
 
+        /// <summary>右下區塊（燈號列／自動檢查＋重新檢查／黃紅燈說明列／教學按鈕）錨定視窗底部；
+        /// 安裝提示欄拉伸填滿右側中段。黃紅燈說明列隱藏時，燈號列與按鈕組自動上移補位。</summary>
+        void RelayoutRightBottom()
+        {
+            if (lblMonLamp == null || btnTutorial == null) return;
+            double s = I18n.FontSize / I18n.FontSizeBase;
+            int rx = (int)System.Math.Round(684 * s);
+            int rw = (int)System.Math.Round(424 * s);
+            int bottom = ClientSize.Height - (int)System.Math.Round(10 * s);
+
+            // 最底：真實拉伸教學按鈕
+            int tutY = bottom - (int)System.Math.Round(34 * s);
+            btnTutorial.Bounds = new Rectangle(rx, tutY, rw, (int)System.Math.Round(34 * s));
+
+            // 上一步：自動檢查勾選框＋重新檢查按鈕
+            int row3Y = tutY - (int)System.Math.Round(6 * s) - (int)System.Math.Round(30 * s);
+            if (chkAutoMonitor != null)
+                chkAutoMonitor.Bounds = new Rectangle(rx, row3Y + (int)System.Math.Round(2 * s),
+                    (int)System.Math.Round(150 * s), (int)System.Math.Round(26 * s));
+            if (btnRecheck != null)
+                btnRecheck.Bounds = new Rectangle(rx + rw - (int)System.Math.Round(120 * s), row3Y,
+                    (int)System.Math.Round(120 * s), (int)System.Math.Round(30 * s));
+
+            // 再上：黃紅燈說明列（可見時才留空間）
+            int above = row3Y - (int)System.Math.Round(6 * s);
+            if (lblMonHowto != null && lblMonHowto.Visible)
+            {
+                int howtoH = (int)System.Math.Round(46 * s);
+                lblMonHowto.Bounds = new Rectangle(rx, above - howtoH, rw, howtoH);
+                above -= howtoH + (int)System.Math.Round(6 * s);
+            }
+
+            // 最上：燈號＋狀態文字
+            int lampY = above - (int)System.Math.Round(28 * s);
+            lblMonLamp.Bounds = new Rectangle(rx, lampY, (int)System.Math.Round(26 * s), (int)System.Math.Round(28 * s));
+            if (lblMonStatus != null)
+                lblMonStatus.Bounds = new Rectangle(rx + (int)System.Math.Round(32 * s),
+                    lampY + (int)System.Math.Round(3 * s),
+                    rw - (int)System.Math.Round(32 * s), (int)System.Math.Round(24 * s));
+
+            // 安裝提示欄：從右上區塊下方拉伸到燈號列上方
+            if (lblInstallHint != null)
+            {
+                int hintY = (int)System.Math.Round(136 * s);
+                int hintH = lampY - (int)System.Math.Round(10 * s) - hintY;
+                if (hintH < 60) hintH = 60;
+                lblInstallHint.Height = hintH;
+            }
+        }
+
         protected override void OnResize(EventArgs e)
         {
             base.OnResize(e);
             RelayoutLog();
+            RelayoutRightBottom();
         }
 
         /// <summary>全表單套用深淺色（淺色模式還原原本設計配色）。</summary>
@@ -699,6 +776,11 @@ namespace TrueRes
             {
                 if (dark) { chkManual.BackColor = Theme.FormBack; chkManual.ForeColor = Theme.FormFore; }
                 else { chkManual.ResetBackColor(); chkManual.ResetForeColor(); }
+            }
+            if (chkAutoMonitor != null)
+            {
+                if (dark) { chkAutoMonitor.BackColor = Theme.FormBack; chkAutoMonitor.ForeColor = Theme.FormFore; }
+                else { chkAutoMonitor.ResetBackColor(); chkAutoMonitor.ResetForeColor(); }
             }
             if (pnlTheme != null) pnlTheme.BackColor = dark ? Theme.FormBack : SystemColors.Control;
             StyleInput(dark, numW);
@@ -833,6 +915,8 @@ namespace TrueRes
             if (lblInstallHint != null) lblInstallHint.Text = Tt("install_hint");
             if (lblRedDesc != null) lblRedDesc.Text = I18n.T("red_desc");
             if (btnTutorial != null) btnTutorial.Text = I18n.T("btn_tutorial");
+            if (chkAutoMonitor != null) chkAutoMonitor.Text = I18n.T("chk_auto_monitor");
+            if (btnRecheck != null) btnRecheck.Text = I18n.T("btn_recheck");
             if (lblMonHowto != null) lblMonHowto.Text = I18n.T("mon_disable_howto");
             RefreshMonitorLamp(true);   // 燈號狀態文字隨新語言更新
             // 記錄區字型家族跟隨語言（大小隨目前字級比例）
@@ -1064,10 +1148,12 @@ namespace TrueRes
             lblMonStatus.ForeColor = dark ? Theme.MutedFore : Color.DarkSlateGray;
             lblMonStatus.Text = text;
             lblMonHowto.Visible = showHowto;
+            RelayoutRightBottom();   // 說明列可見性改變後，右下區塊重新錨定底部
         }
 
         /// <summary>真實拉伸教學彈窗：可翻頁的文字教學（內容整理自 x3Nyan 兩部中文教學影片），
-        /// 每頁自動量測高度調整視窗大小；Enter＝下一頁（末頁＝關閉）。</summary>
+        /// 每頁自動量測高度調整視窗大小；Enter＝下一頁（末頁＝關閉）。
+        /// 本文中的 http(s) 連結以 LinkLabel 算繪成可點擊超連結（以系統預設瀏覽器開啟）。</summary>
         void ShowTutorialDialog()
         {
             Form dlg = new Form();
@@ -1147,12 +1233,30 @@ namespace TrueRes
                     string seg = sb.ToString();
                     Size bsize = TextRenderer.MeasureText(seg, warn ? warnFont : baseF,
                         new Size(588, 0), TextFormatFlags.WordBreak);
-                    Label sl = new Label
+                    // 用 LinkLabel 取代 Label：把本文中的 http(s) 連結變成可點擊超連結
+                    LinkLabel sl = new LinkLabel
                     {
                         Left = 16, Top = top, Width = 588, Height = bsize.Height, AutoSize = false,
                         Text = seg,
                         Font = warn ? warnFont : baseF,
-                        ForeColor = warn ? warnFore : bodyFore
+                        ForeColor = warn ? warnFore : bodyFore,
+                        LinkColor = warn ? warnFore : (Theme.IsDark() ? Theme.InfoFore : Color.FromArgb(0, 102, 204))
+                    };
+                    MatchCollection urlMatches = Regex.Matches(seg, @"https?://[A-Za-z0-9\-._~:/?#\[\]@!$&'()*+,;=%]+");
+                    foreach (Match m in urlMatches)
+                    {
+                        string url = m.Value;
+                        // 去掉尾巴的标点（全形／半形逗號、句號、括號等），避免把標點併進連結
+                        while (url.Length > 0 && "。,、！；：？）」』】》.,;:!?)]}>\"'".IndexOf(url[url.Length - 1]) >= 0)
+                            url = url.Substring(0, url.Length - 1);
+                        if (url.Length > 8) sl.Links.Add(m.Index, url.Length, url);
+                    }
+                    sl.LinkClicked += delegate(object sender2, LinkLabelLinkClickedEventArgs e2)
+                    {
+                        string u = e2.Link.LinkData as string;
+                        if (u == null) return;
+                        try { Process.Start(u); }   // 以使用者預設的瀏覽器開啟
+                        catch { }
                     };
                     dlg.Controls.Add(sl);
                     segLabels.Add(sl);
@@ -1251,7 +1355,6 @@ namespace TrueRes
 
         void Log(string msg)
         {
-            try { System.IO.File.AppendAllText(System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "tmp_log_debug.txt"), "LEN=" + (txtLog.TextLength + msg.Length) + " [" + msg.Replace("\r", "").Replace("\n", " ") + "]\r\n"); } catch { }
             if (txtLog.TextLength > 0) txtLog.AppendText("\r\n");
             txtLog.AppendText(msg);
         }

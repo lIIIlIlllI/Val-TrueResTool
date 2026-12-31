@@ -383,4 +383,10 @@ CVT-RB(Reduced Blanking, 블랭킹 축소)란?
   <data name="msg_translation_note" xml:space="preserve">
     <value>번역 오류를 발견하시면 GitHub 페이지(https://github.com/lIIIlIlllI/Val-TrueResTool)에 알려주세요!</value>
   </data>
+  <data name="chk_auto_monitor" xml:space="preserve">
+    <value>자동 확인</value>
+  </data>
+  <data name="btn_recheck" xml:space="preserve">
+    <value>다시 확인</value>
+  </data>
 </root>

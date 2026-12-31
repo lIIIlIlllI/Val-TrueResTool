@@ -41,7 +41,7 @@
     <value>インストール &amp; ショートカット作成</value>
   </data>
   <data name="red_desc" xml:space="preserve">
-    <value>説明：既定では、各解像度でディスプレイが対応する最高リフレッシュレートを自動検出します。自動検出がおかしい場合（0ヘルツ (Hz) 表示や切り替え失敗など）は、上の「リフレッシュレートを手動指定」にチェックを入れ、数値（例：360）を入力してください。その後、すべての解像度ボタンは入力したリフレッシュレートを使用します。</value>
+    <value>説明：既定では、各解像度でディスプレイが対応する最高リフレッシュレートを自動検出します。自動検出がおかしい場合（0ヘルツ (Hz) 表示や切り替え失敗など）は、上の「リフレッシュレートを手動指定」にチェックを入れ、數値（例：360）を入力してください。その後、すべての解像度ボタンは入力したリフレッシュレートを使用します。</value>
   </data>
   <data name="default_display" xml:space="preserve">
     <value>（既定のディスプレイ）</value>
@@ -382,5 +382,11 @@ CVT-RB（Reduced Blanking、ブランキング縮小）とは？
   </data>
   <data name="msg_translation_note" xml:space="preserve">
     <value>翻訳の誤りを見つけた場合は、GitHub ページ（https://github.com/lIIIlIlllI/Val-TrueResTool）までお知らせください！</value>
+  </data>
+  <data name="chk_auto_monitor" xml:space="preserve">
+    <value>自動チェック</value>
+  </data>
+  <data name="btn_recheck" xml:space="preserve">
+    <value>再チェック</value>
   </data>
 </root>

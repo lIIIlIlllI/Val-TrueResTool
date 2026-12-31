@@ -383,4 +383,10 @@ Tutorial video (audio is in Chinese):
   <data name="msg_translation_note" xml:space="preserve">
     <value>If you find any translation errors, please let us know on the GitHub page: https://github.com/lIIIlIlllI/Val-TrueResTool</value>
   </data>
+  <data name="chk_auto_monitor" xml:space="preserve">
+    <value>Auto-check</value>
+  </data>
+  <data name="btn_recheck" xml:space="preserve">
+    <value>Re-check</value>
+  </data>
 </root>

@@ -6,13 +6,9 @@ Purpose:
     no matter how many displays are connected or whether Windows detects them correctly.
     Built in as well: a monitor-disable status lamp and a VALORANT true-stretch tutorial.
 
-Window layout (top to bottom):
-    0. Top: current primary-monitor resolution info; second row left: font-size buttons
-       "a" (smaller) / "A" (larger) (step 1.5pt, range 10.5-19.5pt; the whole UI scales
-       proportionally and is stored in save_settings.json); second row right: language
-       dropdown; below that a "theme mode" row: three buttons inside a bordered box
-       (Follow system / Light / Dark), click to switch; the current mode is shown
-       bold + highlighted (default: follow system)
+Window layout (landscape, two columns):
+    Left column (top to bottom):
+    0. Top: current primary-monitor resolution info
     1. Native row: 1920x1080 / 2560x1440 / 3840x2160 (the three major native resolutions)
     2. Overscan row: 1280x720 / 1024x768
     3. 4:3 row: 1440x1080 / 1920x1440 / 2880x2160
@@ -25,7 +21,14 @@ Window layout (top to bottom):
        - Check "Manually specify refresh rate": every button uses the value in the box
          (default off, default 60, range 24-1000)
        - The red explanation text sits right below the refresh-rate row
-    7. Install button "Install & create shortcut":
+    7. Bottom: the operation log area (fills the remaining space)
+    Right column:
+    0. Top: font-size buttons "a" (smaller) / "A" (larger) (step 1.5pt, range 10.5-19.5pt;
+       the whole UI scales proportionally and is stored in save_settings.json) and the
+       language dropdown; below that a "theme mode" row: three buttons inside a bordered
+       box (Follow system / Light / Dark), click to switch; the current mode is shown
+       bold + highlighted (default: follow system)
+    1. Install button "Install & create shortcut":
        - Creates Val-TrueRes under the user's Documents folder and copies the exe plus
          save_custom_res.json into it
        - Creates a Start-menu shortcut (name follows the language, e.g. ".Val Stretch
@@ -35,30 +38,35 @@ Window layout (top to bottom):
          completely missing do two reminder dialogs appear (titles "Reminder (1/2)" and
          "Reminder (2/2)"; no X button - you must press "Got it"); never shown when the
          folder exists. On first launch they come after the language chooser
-    8. Monitor-disable check lamp row:
-       - Green = all monitors disabled; Yellow = some still enabled;
-         Red = none disabled; Gray = query failed / no monitor found
+    2. Monitor-disable check lamp row (Green = all disabled / Yellow = some still enabled /
+       Red = none disabled / Gray = query failed / no monitor found):
        - For Yellow/Red a line of text appears under the lamp explaining how to disable
          monitors in Device Manager (right-click Start -> Device Manager -> Monitors ->
          right-click each monitor -> Disable device)
+       - Below the lamp row: an "Auto-check" checkbox (default on: refreshes the lamp on
+         startup and when the window regains focus; state stored in save_settings.json)
+         and a "Re-check" button (works regardless of the checkbox, forces one refresh)
        - Detection: WMI query of all monitor devices (Win32_PnPEntity, PNPClass='Monitor');
          ConfigManagerErrorCode = 22 means the device is "disabled"
        - Auto-refresh: on startup, when the window regains focus (throttled to once per
-         3 seconds), and on language switch
-    9. True-stretch tutorial button: opens a paged text tutorial (see next section)
-   10. Bottom: the operation log area
+         3 seconds; can be turned off via "Auto-check"), and on language switch;
+         refresh manually with the "Re-check" button
+    3. Bottom: the true-stretch tutorial button: opens a paged text tutorial
+       (see next section)
 Window size:
-    - The border is freely resizable (minimum 672x1014); the log fills the remaining space
+    - The border is freely resizable (minimum 1120x700); the log and the bottom-right
+      block fill the remaining space
     - Enlarging the font auto-enlarges the window when content overflows
 
 True-stretch tutorial (paged dialog):
-    - Button position: under the monitor-check lamp (space is reserved for the
-      yellow/red hint line)
+    - Button position: bottom of the right column (under the monitor-check lamp)
     - 8 pages: core idea & overview / step 1 disable all monitors / step 2 create a
       custom resolution (CVT-RB timing) / step 2 (cont.) GPU scaling settings /
       steps 3-4 open the game & desktop overscan resolution / steps 5-6 Windowed ->
       Apply, Windowed Fullscreen -> Apply / step 7 switch to final 4:3 / notes & video source
     - Key warnings in the tutorial are shown in red bold text
+    - Links inside the tutorial text (the video, the GitHub feedback page) are clickable
+      hyperlinks that open in the system's default browser
     - Navigation: Previous / Next buttons plus a page counter; Enter = next
       (last page = close)
     - The tutorial follows the latest VALORANT true 4:3 stretch procedure (8 steps;
@@ -148,8 +156,8 @@ Files:
     README.ko-KR.txt      Korean README
     save_custom_res.json  custom resolution store (auto-created on first add,
                           next to the exe)
-    save_settings.json    language / font size / theme settings (auto-created on first
-                          launch, next to the exe)
+    save_settings.json    language / font size / theme / monitor auto-check settings
+                          (auto-created on first launch, next to the exe)
 
 GitHub & feedback:
     - Repository: https://github.com/lIIIlIlllI/Val-TrueResTool

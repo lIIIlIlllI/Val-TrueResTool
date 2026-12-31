@@ -383,4 +383,10 @@ CVT-RB（Reduced Blanking，減少消隱）是什麼？
   <data name="msg_translation_note" xml:space="preserve">
     <value>若有翻譯錯誤，歡迎到 GitHub 分頁（https://github.com/lIIIlIlllI/Val-TrueResTool）留言告訴我們！</value>
   </data>
+  <data name="chk_auto_monitor" xml:space="preserve">
+    <value>自動檢查</value>
+  </data>
+  <data name="btn_recheck" xml:space="preserve">
+    <value>重新檢查</value>
+  </data>
 </root>
