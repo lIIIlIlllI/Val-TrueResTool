@@ -6,6 +6,15 @@ VAL-TrueRes - 主螢幕解析度快速切換工具
     不管有幾個螢幕、也不管系統有沒有正確偵測到螢幕規格。
     另內建「監視器停用檢查燈號」與 VALORANT 真實拉伸教學。
 
+下載與安裝：
+    - 一般使用者：到倉庫的「Releases」頁面
+      （https://github.com/lIIIlIlllI/Val-TrueResTool/releases）
+      下載最新版本附帶的 TrueRes.exe，雙擊執行即可、無需安裝
+      （Windows 10/11 內建 .NET Framework）。
+      程式未簽名，若出現 SmartScreen 警告，
+      請點「其他資訊」→「仍要執行」。
+    - 原始碼自建：git clone 後右鍵 build.ps1 → 使用 PowerShell 執行
+      （詳見下方「重新編譯」節）。
 視窗版面（橫式左右兩欄）：
     左欄（由上到下）：
     0. 最上方：主螢幕目前解析度資訊

@@ -6,6 +6,15 @@ VAL-TrueRes - 주 모니터 해상도 빠른 전환 도구
     연결된 모니터 개수나 시스템이 모니터 사양을 올바르게 감지하는지와는 무관합니다.
     추가로 "모니터 사용 중지 확인 표시등"과 VALORANT 리얼 스트레칭 가이드가 내장되어 있습니다.
 
+다운로드 및 설치:
+    - 일반 사용자: 저장소의 "Releases" 페이지
+      (https://github.com/lIIIlIlllI/Val-TrueResTool/releases)로 가서
+      최신 릴리스에 첨부된 TrueRes.exe를 다운로드한 뒤 더블 클릭으로 실행합니다
+      (설치 프로그램 불필요; Windows 10/11에 .NET Framework 기본 탑재).
+      프로그램에 서명이 없어 SmartScreen 경고가 나타나면
+      "추가 정보" → "실행"을 클릭하세요.
+    - 소스에서 빌드: git clone 후 build.ps1을 PowerShell로 실행
+      (아래 "재컴파일" 절 참고).
 창 레이아웃 (가로형 좌우 2열):
     왼쪽 열 (위에서 아래로):
     0. 최상단: 주 모니터 현재 해상도 정보

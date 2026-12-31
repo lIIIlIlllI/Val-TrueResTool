@@ -6,6 +6,15 @@ Purpose:
     no matter how many displays are connected or whether Windows detects them correctly.
     Built in as well: a monitor-disable status lamp and a VALORANT true-stretch tutorial.
 
+Download & install:
+    - Regular users: go to the repository's "Releases" page
+      (https://github.com/lIIIlIlllI/Val-TrueResTool/releases) and download
+      the TrueRes.exe attached to the latest release. Just double-click it to
+      run - no installer needed (.NET Framework ships with Windows 10/11).
+      The exe is unsigned: if SmartScreen warns, click
+      "More info" -> "Run anyway".
+    - Build from source: git clone, then run build.ps1 with PowerShell
+      (see the "Rebuild" section below).
 Window layout (landscape, two columns):
     Left column (top to bottom):
     0. Top: current primary-monitor resolution info
