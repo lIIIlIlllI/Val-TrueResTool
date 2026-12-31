@@ -3,8 +3,14 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Windows.Forms;
+
+// 版本戳記：與「文件\Val-TrueRes」已安裝副本比對、以及 GitHub 更新檢查用
+[assembly: System.Reflection.AssemblyVersion("1.1.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.1.0.0")]
 
 namespace TrueRes
 {
@@ -14,11 +20,25 @@ namespace TrueRes
         static extern bool AttachConsole(int dwProcessId);
         const int ATTACH_PARENT_PROCESS = -1;
 
+        /// <summary>目前軟體版本號（與 GitHub Release tag 比對用）。</summary>
+        public const string AppVersion = "1.1.0";
+
         [STAThread]
         static int Main(string[] args)
         {
             // 語言初始化：第一次啟動偵測系統語系，之後沿用 save_settings.json 的選擇
             I18n.Init();
+
+            // 當機防護：UI 執行緒與其它執行緒的未處理例外都彈窗提示後再結束
+            Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+            Application.ThreadException += delegate (object sender, ThreadExceptionEventArgs e)
+            {
+                ShowCrashDialog(e.Exception);
+            };
+            AppDomain.CurrentDomain.UnhandledException += delegate (object sender, UnhandledExceptionEventArgs e)
+            {
+                ShowCrashDialog(e.ExceptionObject as Exception);
+            };
 
             // CLI 模式：TrueRes.exe --info | TrueRes.exe <寬> <高> [更新率]
             // 更新率省略時 = 自動偵測該解析度下主螢幕支援的最高更新率
@@ -32,6 +52,12 @@ namespace TrueRes
                         PrintInfo();
                         return 0;
                     	}
+                    if (args[0] == "--selftest-layout")
+                    {
+                        using (var f = new MainForm())
+                            Console.WriteLine(f.SelfTestLayoutReport());
+                        return 0;
+                    }
                     int w, h;
                     if (args.Length >= 2 &&
                         int.TryParse(args[0], out w) && int.TryParse(args[1], out h))
@@ -54,11 +80,115 @@ namespace TrueRes
 
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+            // 自遷移：若「文件\Val-TrueRes」已有副本，直接啟動那邊的 exe 並結束自己
+            // （同版＝直接使用；舊版＝先覆蓋複製過去再啟動）；未安裝則維持現行流程
+            if (TryRelocateToInstallDir()) return 0;
             // 第一次啟動：先彈語言選擇窗（無 X、必選），選完寫入設定檔；
             // 提醒彈窗在主視窗 Shown 時才跑，所以一定排在語言選擇之後
             if (I18n.FirstRun) ShowLanguageChooser();
             Application.Run(new MainForm());
             return 0;
+        }
+
+        /// <summary>安裝目錄（文件\Val-TrueRes）；環境变量 TRUE_RES_INSTALL_DIR 可覆蓋（測試用）。</summary>
+        static string InstallDir()
+        {
+            string env = Environment.GetEnvironmentVariable("TRUE_RES_INSTALL_DIR");
+            if (!string.IsNullOrEmpty(env)) return env;
+            string docs = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+            return string.IsNullOrEmpty(docs) ? null : System.IO.Path.Combine(docs, "Val-TrueRes");
+        }
+
+        /// <summary>啟動時自遷移：安裝目錄已有副本→先啟動那邊再結束自己（舊版先覆蓋複製）；回傳 true 表示自己應結束。</summary>
+        static bool TryRelocateToInstallDir()
+        {
+            try
+            {
+                string dir = InstallDir();
+                if (string.IsNullOrEmpty(dir)) return false;
+                string selfExe = System.Reflection.Assembly.GetExecutingAssembly().Location;
+                string dstExe = System.IO.Path.Combine(dir, "TrueRes.exe");
+                if (string.Equals(System.IO.Path.GetFullPath(selfExe), System.IO.Path.GetFullPath(dstExe),
+                    StringComparison.OrdinalIgnoreCase))
+                    return false;   // 已經是在安裝目錄中執行，不需要遷移
+                if (System.IO.File.Exists(dstExe))
+                {
+                    // 版本比較：安裝副本不老於自己→直接啟動；較舊→先覆蓋複製再啟動
+                    Version installed = ParseVersion(
+                        System.Diagnostics.FileVersionInfo.GetVersionInfo(dstExe).FileVersion);
+                    if (installed == null || CompareVersion(installed, ParseVersion(AppVersion)) < 0)
+                        System.IO.File.Copy(selfExe, dstExe, true);
+                    var psi = new ProcessStartInfo(dstExe) { WorkingDirectory = dir, UseShellExecute = true };
+                    Process.Start(psi);
+                    System.Threading.Thread.Sleep(300);   // 先讓那邊開起來，再結束自己
+                    return true;
+                }
+                return false;   // 未安裝：維持現行提醒流程
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        /// <summary>當機彈窗：把例外訊息顯示給使用者（best-effort，自身出錯則靜默）。</summary>
+        static void ShowCrashDialog(Exception ex)
+        {
+            try
+            {
+                string body = ex == null ? "(unknown)" : ex.Message;
+                MessageBox.Show(string.Format(I18n.T("crash_body"), body), I18n.T("crash_title"),
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            catch
+            {
+            }
+        }
+
+        /// <summary>GitHub 儲存庫網址（更新檢查與下載連結用）。</summary>
+        public const string RepoUrl = "https://github.com/lIIIlIlllI/Val-TrueResTool";
+
+        /// <summary>解析 "v1.0.0"／"1.2.3.4" 這類版本字串；失敗回傳 null。</summary>
+        public static Version ParseVersion(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return null;
+            string t = s.Trim().TrimStart('v', 'V');
+            Version v;
+            return Version.TryParse(t, out v) ? v : null;
+        }
+
+        /// <summary>逐段比較版本（缺段補 0）；回傳 -1／0／1。</summary>
+        public static int CompareVersion(Version a, Version b)
+        {
+            if (a == null && b == null) return 0;
+            if (a == null) return -1;
+            if (b == null) return 1;
+            int[] pa = { a.Major, a.Minor, a.Build, a.Revision };
+            int[] pb = { b.Major, b.Minor, b.Build, b.Revision };
+            for (int i = 0; i < 4; i++)
+                if (pa[i] != pb[i]) return pa[i] < pb[i] ? -1 : 1;
+            return 0;
+        }
+
+        /// <summary>抓 GitHub 最新 Release 的 tag（如 "v1.0.1"）；網路或解析失敗回傳 null。</summary>
+        public static string FetchLatestReleaseTag()
+        {
+            try
+            {
+                var req = System.Net.WebRequest.Create(RepoUrl + "/releases/latest");
+                req.Timeout = 8000;
+                req.Headers.Add("User-Agent", "TrueRes-UpdateCheck");
+                string json;
+                using (var resp = req.GetResponse())
+                using (var reader = new System.IO.StreamReader(resp.GetResponseStream(), System.Text.Encoding.UTF8))
+                    json = reader.ReadToEnd();
+                Match m = Regex.Match(json, "\"tag_name\"\\s*:\\s*\"([^\"]+)\"");
+                return m.Success ? m.Groups[1].Value : null;
+            }
+            catch
+            {
+                return null;
+            }
         }
 
         /// <summary>首次啟動的語言選擇窗：按鈕直接顯示各語言原生名稱，無右上角 X、必須點一個才能繼續；
@@ -338,6 +468,10 @@ namespace TrueRes
         private TextBox txtLog;
         private NumericUpDown numW, numH, numHz;
         private CheckBox chkManual;
+        private Label lblVersion;
+        private Button btnCheckUpdate;
+        private System.Windows.Forms.Timer _updateTimer;
+        private bool _updateChecking;
         private ComboBox cmbLang;
         private Label lblLang;
         private readonly Button[] customSlots = new Button[CustomResStore.SlotCount];
@@ -364,6 +498,9 @@ namespace TrueRes
             public LayoutItem(Control c) { C = c; B = c.Bounds; F = c.Font; }
         }
         readonly List<LayoutItem> _layout = new List<LayoutItem>();
+        private Panel _splitter;
+        private bool _splitDrag;
+        private double _splitXBase = 684;   // 左右分界基準座標（基準視窗寬 1120）
 
         const int RowLabelX = 12, BtnX = 100, BtnW = 134, BtnH = 38, BtnGap = 6;
         static readonly string[] RowLabelKeys =
@@ -622,6 +759,18 @@ namespace TrueRes
             btnRecheck.Click += delegate { RefreshMonitorLamp(true); };
             Controls.Add(btnRecheck);
 
+            // 当前版本＋手動檢查更新按鈕（右下區塊最底列；位置由 RelayoutRightBottom 錨定）
+            lblVersion = new Label
+            {
+                Left = 684, Top = 692, Width = 280, Height = 30, AutoSize = false,
+                Text = Tf("ver_label", Program.AppVersion),
+                ForeColor = Color.DarkSlateGray
+            };
+            Controls.Add(lblVersion);
+            btnCheckUpdate = MakeButton(I18n.T("btn_check_update"), 988, 692, 120, 30);
+            btnCheckUpdate.Click += delegate { CheckUpdate(false); };
+            Controls.Add(btnCheckUpdate);
+
             // 真實拉伸教學按鈕：開啟可翻頁的文字教學彈窗
             btnTutorial = MakeButton(I18n.T("btn_tutorial"), 684, 656, 424, 34);
             btnTutorial.Click += delegate { ShowTutorialDialog(); };
@@ -636,17 +785,41 @@ namespace TrueRes
             };
             Controls.Add(txtLog);
 
-            // 快照基準版面，再套用已保存的字體大小（若與基準不同）
+            // 左右分界欄（可拖曳調整左右區塊寬度、有最小底線）：先於快照建立，一併納入基準版面
+            _splitter = new Panel { Left = 672, Top = 0, Width = 24, Height = 700, Cursor = Cursors.SizeWE };
+            _splitter.MouseDown += delegate { _splitDrag = true; _splitter.Capture = true; };
+            _splitter.MouseMove += delegate (object snd, MouseEventArgs e)
+            {
+                if (!_splitDrag) return;
+                double kx = ClientSize.Width / 1120.0;
+                double b = e.X / kx;
+                if (b < 672) b = 672;   // 左側最小底線
+                if (b > 748) b = 748;   // 右側最小底線
+                _splitXBase = b;
+                ApplyLayout();
+            };
+            _splitter.MouseUp += delegate { _splitDrag = false; _splitter.Capture = false; };
+            Controls.Add(_splitter);
+
+            // 快照基準版面，再套用已保存的字體大小與目前視窗大小
             SnapshotLayout();
-            if (System.Math.Abs(I18n.FontSize - I18n.FontSizeBase) > 0.01)
-                ApplyFontScale(I18n.FontSize / I18n.FontSizeBase);
-            RelayoutRightBottom();
+            ApplyLayout();
 
             // 主題：套用已保存的模式（含跟隨系統偵測）並更新三按鈕顯示
             ApplyTheme();
             UpdateThemeButtons();
 
-            Shown += delegate { RefreshInfo(); CheckConfigWritable(); CheckInstalledReminder(); if (I18n.AutoCheck) RefreshMonitorLamp(true); Log(I18n.T("msg_translation_note")); };
+            Shown += delegate
+            {
+                RefreshInfo(); CheckConfigWritable(); CheckInstalledReminder();
+                if (I18n.AutoCheck) RefreshMonitorLamp(true);
+                Log(I18n.T("msg_translation_note"));
+                // 更新檢查：啟動時查一次＋之後每一小時查一次（自動模式：網路失敗靜默）
+                _updateTimer = new System.Windows.Forms.Timer { Interval = 3600000 };
+                _updateTimer.Tick += delegate { CheckUpdate(true); };
+                _updateTimer.Start();
+                CheckUpdate(true);
+            };
             // 「跟隨系統」模式：視窗取得焦點時重新檢查系統主題，被變更就跟著換
             Activated += delegate
             {
@@ -678,12 +851,15 @@ namespace TrueRes
             if (next > I18n.FontSizeMax) next = I18n.FontSizeMax;
             if (System.Math.Abs(next - I18n.FontSize) < 0.01) return;
             I18n.SaveFontSize(next);
-            ApplyFontScale(next / I18n.FontSizeBase);
+            ApplyLayout();
         }
 
-        /// <summary>所有控制件與字型按比例縮放；內容超過目前視窗時自動放大視窗。</summary>
-        void ApplyFontScale(double s)
+        /// <summary>統一版面入口：依視窗大小等比縮放所有控制件的位置、尺寸與字型大小
+        /// （字型隨控制件同步縮放、取兩軸較小者，避免按鈕框與文字大小不匹配導致溢出）；
+        /// 內容超過目前視窗時自動放大視窗，MinimumSize 隨字型比例。</summary>
+        void ApplyLayout()
         {
+            double s = I18n.FontSize / I18n.FontSizeBase;
             int needW = (int)System.Math.Round(1120 * s);
             int needH = (int)System.Math.Round(700 * s);
             if (ClientSize.Width < needW || ClientSize.Height < needH)
@@ -692,90 +868,251 @@ namespace TrueRes
                     System.Math.Max(ClientSize.Width, needW),
                     System.Math.Max(ClientSize.Height, needH));
             }
-            Font = new Font(I18n.FontFamily(), (float)(I18n.FontSizeBase * s));
+            MinimumSize = new Size(needW, needH);
+            double kx = ClientSize.Width / 1120.0;
+            double ky = ClientSize.Height / 700.0;
+            double fs = System.Math.Min(kx, ky);
+            Font = new Font(I18n.FontFamily(), (float)(I18n.FontSizeBase * fs));
             foreach (LayoutItem item in _layout)
             {
                 item.C.Bounds = new Rectangle(
-                    (int)System.Math.Round(item.B.X * s),
-                    (int)System.Math.Round(item.B.Y * s),
-                    (int)System.Math.Round(item.B.Width * s),
-                    (int)System.Math.Round(item.B.Height * s));
-                item.C.Font = new Font(I18n.FontFamily(), (float)(item.F.Size * s));
+                    (int)System.Math.Round(item.B.X * kx),
+                    (int)System.Math.Round(item.B.Y * ky),
+                    (int)System.Math.Round(item.B.Width * kx),
+                    (int)System.Math.Round(item.B.Height * ky));
+                item.C.Font = new Font(I18n.FontFamily(), (float)(item.F.Size * fs));
             }
+            PlaceSplitter();
             UpdateThemeButtons();   // 主題三按鈕的文字/粗體/高亮隨狀態而異，縮放後重設
             RelayoutLog();
             RelayoutRightBottom();
         }
 
-        /// <summary>記錄區永遠填滿左下剩餘空間（視窗調整大小時跟著拉伸）。</summary>
+        /// <summary>左右分界欄：位置由 _splitXBase 決定、寬度為左右區塊中間的間隙，游標為水平雙箭頭。</summary>
+        void PlaceSplitter()
+        {
+            if (_splitter == null) return;
+            double kx = ClientSize.Width / 1120.0;
+            int gw = (int)System.Math.Round(24 * kx);
+            int x = (int)System.Math.Round(_splitXBase * kx);
+            _splitter.Bounds = new Rectangle(x - gw / 2, 0, gw, ClientSize.Height);
+        }
+
+        /// <summary>記錄區永遠填滿左下剩餘空間（視窗調整大小或拖曳左右分界時跟著拉伸）。</summary>
         void RelayoutLog()
         {
             if (txtLog == null) return;
-            double s = I18n.FontSize / I18n.FontSizeBase;
-            int left = (int)System.Math.Round(12 * s);
-            int top = (int)System.Math.Round(474 * s);
-            int w = (int)System.Math.Round(648 * s);
-            int h = ClientSize.Height - top - (int)System.Math.Round(10 * s);
+            double kx = ClientSize.Width / 1120.0;
+            double ky = ClientSize.Height / 700.0;
+            int splitX = (int)System.Math.Round(_splitXBase * kx);
+            int left = (int)System.Math.Round(12 * kx);
+            int top = (int)System.Math.Round(474 * ky);
+            int w = splitX - left - (int)System.Math.Round(12 * kx);
+            int h = ClientSize.Height - top - (int)System.Math.Round(10 * ky);
             if (w < 100) w = 100;
             if (h < 40) h = 40;
             txtLog.Bounds = new Rectangle(left, top, w, h);
         }
 
-        /// <summary>右下區塊（燈號列／自動檢查＋重新檢查／黃紅燈說明列／教學按鈕）錨定視窗底部；
-        /// 安裝提示欄拉伸填滿右側中段。黃紅燈說明列隱藏時，燈號列與按鈕組自動上移補位。</summary>
+        /// <summary>右下區塊（版本列／教學按鈕／自動檢查＋重新檢查／黃紅燈說明列／燈號列）錨定視窗右下；
+        /// 安裝提示欄拉伸填滿右側中段。黃紅燈說明列隱藏時，燈號列與按鈕組自動上移補位。
+        /// 左邊界 rx 由左右分界（_splitXBase）決定、寬度 rw 由視窗剩餘寬度決定。</summary>
         void RelayoutRightBottom()
         {
             if (lblMonLamp == null || btnTutorial == null) return;
-            double s = I18n.FontSize / I18n.FontSizeBase;
-            int rx = (int)System.Math.Round(684 * s);
-            int rw = (int)System.Math.Round(424 * s);
-            int bottom = ClientSize.Height - (int)System.Math.Round(10 * s);
+            double kx = ClientSize.Width / 1120.0;
+            double ky = ClientSize.Height / 700.0;
+            int rx = (int)System.Math.Round(_splitXBase * kx);
+            int rw = ClientSize.Width - rx - (int)System.Math.Round(12 * kx);
+            int bottom = ClientSize.Height - (int)System.Math.Round(10 * ky);
 
-            // 最底：真實拉伸教學按鈕
-            int tutY = bottom - (int)System.Math.Round(34 * s);
-            btnTutorial.Bounds = new Rectangle(rx, tutY, rw, (int)System.Math.Round(34 * s));
+            // 最底：当前版本＋檢查更新按鈕
+            int verY = bottom - (int)System.Math.Round(30 * ky);
+            if (lblVersion != null)
+                lblVersion.Bounds = new Rectangle(rx, verY, rw - (int)System.Math.Round(130 * kx), (int)System.Math.Round(30 * ky));
+            if (btnCheckUpdate != null)
+                btnCheckUpdate.Bounds = new Rectangle(rx + rw - (int)System.Math.Round(120 * kx), verY,
+                    (int)System.Math.Round(120 * kx), (int)System.Math.Round(30 * ky));
+
+            // 上一步：真實拉伸教學按鈕
+            int tutY = verY - (int)System.Math.Round(6 * ky) - (int)System.Math.Round(34 * ky);
+            btnTutorial.Bounds = new Rectangle(rx, tutY, rw, (int)System.Math.Round(34 * ky));
 
             // 上一步：自動檢查勾選框＋重新檢查按鈕
-            int row3Y = tutY - (int)System.Math.Round(6 * s) - (int)System.Math.Round(30 * s);
+            int row3Y = tutY - (int)System.Math.Round(6 * ky) - (int)System.Math.Round(30 * ky);
             if (chkAutoMonitor != null)
-                chkAutoMonitor.Bounds = new Rectangle(rx, row3Y + (int)System.Math.Round(2 * s),
-                    (int)System.Math.Round(150 * s), (int)System.Math.Round(26 * s));
+                chkAutoMonitor.Bounds = new Rectangle(rx, row3Y + (int)System.Math.Round(2 * ky),
+                    (int)System.Math.Round(150 * kx), (int)System.Math.Round(26 * ky));
             if (btnRecheck != null)
-                btnRecheck.Bounds = new Rectangle(rx + rw - (int)System.Math.Round(120 * s), row3Y,
-                    (int)System.Math.Round(120 * s), (int)System.Math.Round(30 * s));
+                btnRecheck.Bounds = new Rectangle(rx + rw - (int)System.Math.Round(120 * kx), row3Y,
+                    (int)System.Math.Round(120 * kx), (int)System.Math.Round(30 * ky));
 
             // 再上：黃紅燈說明列（可見時才留空間）
-            int above = row3Y - (int)System.Math.Round(6 * s);
+            int above = row3Y - (int)System.Math.Round(6 * ky);
             if (lblMonHowto != null && lblMonHowto.Visible)
             {
-                int howtoH = (int)System.Math.Round(46 * s);
+                int howtoH = (int)System.Math.Round(46 * ky);
                 lblMonHowto.Bounds = new Rectangle(rx, above - howtoH, rw, howtoH);
-                above -= howtoH + (int)System.Math.Round(6 * s);
+                above -= howtoH + (int)System.Math.Round(6 * ky);
             }
 
             // 最上：燈號＋狀態文字
-            int lampY = above - (int)System.Math.Round(28 * s);
-            lblMonLamp.Bounds = new Rectangle(rx, lampY, (int)System.Math.Round(26 * s), (int)System.Math.Round(28 * s));
+            int lampY = above - (int)System.Math.Round(28 * ky);
+            lblMonLamp.Bounds = new Rectangle(rx, lampY, (int)System.Math.Round(26 * kx), (int)System.Math.Round(28 * ky));
             if (lblMonStatus != null)
-                lblMonStatus.Bounds = new Rectangle(rx + (int)System.Math.Round(32 * s),
-                    lampY + (int)System.Math.Round(3 * s),
-                    rw - (int)System.Math.Round(32 * s), (int)System.Math.Round(24 * s));
+                lblMonStatus.Bounds = new Rectangle(rx + (int)System.Math.Round(32 * kx),
+                    lampY + (int)System.Math.Round(3 * ky),
+                    rw - (int)System.Math.Round(32 * kx), (int)System.Math.Round(24 * ky));
 
             // 安裝提示欄：從右上區塊下方拉伸到燈號列上方
             if (lblInstallHint != null)
             {
-                int hintY = (int)System.Math.Round(136 * s);
-                int hintH = lampY - (int)System.Math.Round(10 * s) - hintY;
+                int hintY = (int)System.Math.Round(136 * ky);
+                int hintH = lampY - (int)System.Math.Round(10 * ky) - hintY;
                 if (hintH < 60) hintH = 60;
-                lblInstallHint.Height = hintH;
+                lblInstallHint.Bounds = new Rectangle(rx, hintY, rw, hintH);
             }
         }
 
         protected override void OnResize(EventArgs e)
         {
             base.OnResize(e);
-            RelayoutLog();
-            RelayoutRightBottom();
+            ApplyLayout();
+        }
+
+        /// <summary>關閉時寫入所有使用者選項（語言／字型大小／深淺色／自動檢查／手動更新率等）。</summary>
+        protected override void OnFormClosing(FormClosingEventArgs e)
+        {
+            I18n.SaveSettings();
+            base.OnFormClosing(e);
+        }
+
+        /// <summary>--selftest-layout 用：把視窗設為 1.5 倍後驗證控制件座標、字型同步縮放與分界欄位置。</summary>
+        internal string SelfTestLayoutReport()
+        {
+            StringBuilder sb = new StringBuilder();
+            ClientSize = new Size(1680, 1050);
+            ApplyLayout();
+            double kx = ClientSize.Width / 1120.0;
+            double ky = ClientSize.Height / 700.0;
+            Rectangle expBtn = new Rectangle(
+                (int)System.Math.Round(684 * kx), (int)System.Math.Round(96 * ky),
+                (int)System.Math.Round(424 * kx), (int)System.Math.Round(34 * ky));
+            sb.AppendLine("btnInstall bounds " + btnInstall.Bounds + " expect " + expBtn +
+                (btnInstall.Bounds == expBtn ? " PASS" : " FAIL"));
+            double fsExp = I18n.FontSizeBase * System.Math.Min(kx, ky);
+            sb.AppendLine("btnInstall font " + btnInstall.Font.Size + " expect " + fsExp +
+                (System.Math.Abs(btnInstall.Font.Size - fsExp) < 0.01 ? " PASS" : " FAIL"));
+            int gw = (int)System.Math.Round(24 * kx);
+            Rectangle expSplit = new Rectangle((int)System.Math.Round(684 * kx) - gw / 2, 0, gw, ClientSize.Height);
+            sb.AppendLine("splitter " + _splitter.Bounds + " expect " + expSplit +
+                (_splitter.Bounds == expSplit ? " PASS" : " FAIL"));
+            // 分界拖曳底線：基準座標夹在 672~748
+            sb.AppendLine("splitXBase " + _splitXBase + (_splitXBase >= 672 && _splitXBase <= 748 ? " PASS" : " FAIL"));
+            return sb.ToString();
+        }
+
+        /// <summary>更新檢查入口：背景抓 GitHub 最新 Release tag，回 UI 執行緒處理結果（防重入）。</summary>
+        void CheckUpdate(bool auto)
+        {
+            if (_updateChecking) return;
+            _updateChecking = true;
+            bool isAuto = auto;
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate
+            {
+                string tag = Program.FetchLatestReleaseTag();
+                try
+                {
+                    if (IsHandleCreated && !IsDisposed)
+                        BeginInvoke(new Action(delegate
+                        {
+                            _updateChecking = false;
+                            ShowUpdateResult(tag, isAuto);
+                        }));
+                    else
+                        _updateChecking = false;
+                }
+                catch
+                {
+                    _updateChecking = false;
+                }
+            });
+        }
+
+        /// <summary>更新檢查結果處理：有新版本且未被跳過→彈窗（含跳過勾勾）；相同或較舊→手動彈「已最新」、自動靜默；抓取失敗→手動彈失敗提示。</summary>
+        void ShowUpdateResult(string tag, bool auto)
+        {
+            Version remote = Program.ParseVersion(tag);
+            Version mine = Program.ParseVersion(Program.AppVersion);
+            if (remote == null)
+            {
+                if (!auto) ShowUpdateDialog(I18n.T("upd_fail"), null, false);
+                return;
+            }
+            if (Program.CompareVersion(remote, mine) <= 0)
+            {
+                if (!auto) ShowUpdateDialog(string.Format(I18n.T("upd_uptodate"), Program.AppVersion), null, false);
+                return;
+            }
+            string rv = tag.Trim().TrimStart('v', 'V');
+            if (string.Equals(rv, I18n.SkipVersion, StringComparison.OrdinalIgnoreCase)) return;   // 已跳過此版本
+            ShowUpdateDialog(string.Format(I18n.T("upd_avail"), rv, Program.AppVersion), rv, true);
+        }
+
+        /// <summary>更新通知彈窗：訊息＋（有新版本時）「不再提醒(跳過)此版本」勾勾＋[前往下載]/[關閉]；勾勾後按任一粒鈕都會記錄被跳過的版本號。</summary>
+        void ShowUpdateDialog(string msg, string skipTag, bool withSkip)
+        {
+            Form dlg = new Form
+            {
+                Text = I18n.T("upd_title"),
+                FormBorderStyle = FormBorderStyle.FixedDialog,
+                StartPosition = FormStartPosition.CenterParent,
+                ShowInTaskbar = false,
+                MinimizeBox = false,
+                MaximizeBox = false,
+                Font = new Font(I18n.FontFamily(), 12F)
+            };
+            int w = 560;
+            Label lbl = new Label { Left = 20, Top = 16, Width = w - 40, Height = 72, Text = msg };
+            dlg.Controls.Add(lbl);
+            CheckBox chk = null;
+            int btnY = 16 + 72 + 8;
+            if (withSkip)
+            {
+                chk = new CheckBox { Left = 20, Top = btnY, Width = w - 40, Height = 26, Text = I18n.T("upd_skip") };
+                dlg.Controls.Add(chk);
+                btnY += 26 + 8;
+            }
+            else btnY += 8;
+            Button close = new Button { Left = w - 160, Top = btnY, Width = 120, Height = 34, Text = I18n.T("upd_close") };
+            close.DialogResult = DialogResult.OK;
+            dlg.Controls.Add(close);
+            dlg.AcceptButton = close;
+            if (withSkip)
+            {
+                Button go = new Button { Left = w - 160 - 8 - 120, Top = btnY, Width = 120, Height = 34, Text = I18n.T("upd_go") };
+                dlg.Controls.Add(go);
+                go.Click += delegate
+                {
+                    if (chk != null && chk.Checked && !string.IsNullOrEmpty(skipTag))
+                    {
+                        I18n.SkipVersion = skipTag;
+                        I18n.SaveSettings();
+                    }
+                    dlg.Close();
+                    try { Process.Start(Program.RepoUrl + "/releases/tag/" + skipTag); } catch { }
+                };
+            }
+            close.Click += delegate
+            {
+                if (chk != null && chk.Checked && !string.IsNullOrEmpty(skipTag))
+                {
+                    I18n.SkipVersion = skipTag;
+                    I18n.SaveSettings();
+                }
+            };
+            dlg.ClientSize = new Size(w, btnY + 34 + 14);
+            dlg.ShowDialog(this);
         }
 
         /// <summary>全表單套用深淺色（淺色模式還原原本設計配色）。</summary>
@@ -785,6 +1122,7 @@ namespace TrueRes
             _themeDarkApplied = dark;
             BackColor = dark ? Theme.FormBack : SystemColors.Control;
             ForeColor = dark ? Theme.FormFore : SystemColors.ControlText;
+            if (_splitter != null) _splitter.BackColor = BackColor;
 
             // 所有按鈕（解析度、自訂、安裝、加入、a/A、主題）
             foreach (Control c in Controls)
@@ -959,6 +1297,7 @@ namespace TrueRes
             if (btnAdd != null) btnAdd.Text = I18n.T("btn_add_custom");
             if (btnInstall != null) btnInstall.Text = I18n.T("btn_install");
             if (chkManual != null) chkManual.Text = I18n.T("chk_manual");
+            if (lblVersion != null) lblVersion.Text = Tf("ver_label", Program.AppVersion);
             if (lblHintRightClick != null) lblHintRightClick.Text = I18n.T("hint_right_click");
             if (lblInstallHint != null) lblInstallHint.Text = Tt("install_hint");
             if (lblRedDesc != null) lblRedDesc.Text = I18n.T("red_desc");

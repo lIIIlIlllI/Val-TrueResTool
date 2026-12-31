@@ -76,6 +76,9 @@ namespace TrueRes
         /// <summary>手動指定更新率輸入框的數值（存於 save_settings.json；範圍 24~1000）。</summary>
         public static int ManualHz = 60;
 
+        /// <summary>使用者勾選「不再提醒」後跳過的 GitHub 版本號（空＝沒有跳過任何版本；新版本出現會再提醒）。</summary>
+        public static string SkipVersion = "";
+
         static readonly Dictionary<string, Dictionary<string, string>> Cache =
             new Dictionary<string, Dictionary<string, string>>();
 
@@ -214,7 +217,8 @@ namespace TrueRes
                 sb.AppendLine("  \"theme\": " + ThemeMode + ",");
                 sb.AppendLine("  \"autoCheck\": " + (AutoCheck ? "true" : "false") + ",");
                 sb.AppendLine("  \"manualRefresh\": " + (ManualChecked ? "true" : "false") + ",");
-                sb.AppendLine("  \"manualHz\": " + ManualHz);
+                sb.AppendLine("  \"manualHz\": " + ManualHz + ",");
+                sb.AppendLine("  \"skipVersion\": \"" + SkipVersion.Replace("\"", "") + "\"");
                 sb.AppendLine("}");
                 File.WriteAllText(SettingsPath, sb.ToString(), new UTF8Encoding(false));
             }
@@ -283,6 +287,13 @@ namespace TrueRes
                             if (c >= 0 && int.TryParse(t.Substring(c + 1).Trim().TrimEnd(','), out hz)
                                 && hz >= 24 && hz <= 1000)
                                 ManualHz = hz;
+                        }
+                        else if (t.StartsWith("\"skipVersion\""))
+                        {
+                            int c = t.IndexOf(':');
+                            int q1 = c >= 0 ? t.IndexOf('"', c + 1) : -1;
+                            int q2 = q1 >= 0 ? t.IndexOf('"', q1 + 1) : -1;
+                            if (q1 >= 0 && q2 > q1) SkipVersion = t.Substring(q1 + 1, q2 - q1 - 1);
                         }
                     }
                     // 驗證語言代碼有效性

@@ -392,4 +392,39 @@ CVT-RB（Reduced Blanking，減少消隱）是什麼？
   <data name="rc_override_hz">
     <value>驅動程式支援 {0}Hz（未列於列舉清單），已覆蓋套用（{1}）</value>
   </data>
+  <data name="btn_check_update" xml:space="preserve">
+    <value>檢查更新</value>
+  </data>
+  <data name="ver_label" xml:space="preserve">
+    <value>當前版本：{0}</value>
+  </data>
+  <data name="upd_title" xml:space="preserve">
+    <value>版本更新檢查</value>
+  </data>
+  <data name="upd_avail" xml:space="preserve">
+    <value>發現新版本 {0}（當前版本 {1}）。是否前往下載頁面？</value>
+  </data>
+  <data name="upd_skip" xml:space="preserve">
+    <value>不再提醒（跳過）此版本</value>
+  </data>
+  <data name="upd_uptodate" xml:space="preserve">
+    <value>已經是最新版本（{0}）。</value>
+  </data>
+  <data name="upd_fail" xml:space="preserve">
+    <value>檢查更新失敗：請確認網路連線後再試一次。</value>
+  </data>
+  <data name="upd_go" xml:space="preserve">
+    <value>前往下載</value>
+  </data>
+  <data name="upd_close" xml:space="preserve">
+    <value>關閉</value>
+  </data>
+  <data name="crash_title" xml:space="preserve">
+    <value>程式當機</value>
+  </data>
+  <data name="crash_body" xml:space="preserve">
+    <value>程式發生意外錯誤，必須關閉。
+{0}
+造成不便敬請見諒。</value>
+  </data>
 </root>

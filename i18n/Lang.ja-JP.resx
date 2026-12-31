@@ -392,4 +392,39 @@ CVT-RB（Reduced Blanking、ブランキング縮小）とは？
   <data name="rc_override_hz">
     <value>ドライバが {0}Hz をサポート（列挙リストに無し）、上書き適用しました（{1}）</value>
   </data>
+  <data name="btn_check_update" xml:space="preserve">
+    <value>更新を確認</value>
+  </data>
+  <data name="ver_label" xml:space="preserve">
+    <value>現在のバージョン：{0}</value>
+  </data>
+  <data name="upd_title" xml:space="preserve">
+    <value>バージョン更新</value>
+  </data>
+  <data name="upd_avail" xml:space="preserve">
+    <value>新しいバージョン {0} が見つかりました（現在 {1}）。ダウンロードページを開きますか？</value>
+  </data>
+  <data name="upd_skip" xml:space="preserve">
+    <value>このバージョンは今後表示しない（スキップ）</value>
+  </data>
+  <data name="upd_uptodate" xml:space="preserve">
+    <value>すでに最新バージョンです（{0}）。</value>
+  </data>
+  <data name="upd_fail" xml:space="preserve">
+    <value>更新のチェックに失敗しました：ネットワーク接続を確認してもう一度お試しください。</value>
+  </data>
+  <data name="upd_go" xml:space="preserve">
+    <value>ダウンロードへ</value>
+  </data>
+  <data name="upd_close" xml:space="preserve">
+    <value>閉じる</value>
+  </data>
+  <data name="crash_title" xml:space="preserve">
+    <value>プログラムクラッシュ</value>
+  </data>
+  <data name="crash_body" xml:space="preserve">
+    <value>プログラムで予期しないエラーが発生したため、閉じる必要があります。
+{0}
+ご不便をおかけして申し訳ありません。</value>
+  </data>
 </root>
