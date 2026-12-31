@@ -38,6 +38,10 @@ VAL-TrueRes - Main Monitor Resolution Quick Switch Tool
          the refresh rate entered in the box on the right
          (off by default; default value 60; range 24~1000).
        - A red usage note appears directly below the refresh rate settings.
+       - Refresh-rate hint dialog: when the refresh rate actually applied this time is
+         lower than the historically detected maximum (or no matching mode is found),
+         a hint dialog appears and auto-closes after 1 second ([OK] closes it early);
+         the content is also written to the log file for later review.
        - If the target refresh rate is missing from the enumerated mode list (e.g. a
          refresh rate of a custom resolution added in the NVIDIA Control Panel), the
          tool first validates driver support via CDS_TEST and applies it by override
@@ -66,6 +70,10 @@ VAL-TrueRes - Main Monitor Resolution Quick Switch Tool
          The leading period places it near the top of the Start Menu.
        - Help text below the button explains that settings are retained and
          how to launch the program later.
+       - Install-directory self-migration: when a copy is launched from another
+         directory and Documents\Val-TrueRes already holds an installed copy, the
+         installed copy is launched and this process exits; if the installed copy
+         is older, the newer file is copied over first.
        - At startup, checks the "Documents\Val-TrueRes" folder:
          only if the folder does not exist at all, two reminder dialogs appear
          consecutively (titles: "Reminder (1/2)" and "Reminder (2/2)").
@@ -180,6 +188,8 @@ VAL-TrueRes - Main Monitor Resolution Quick Switch Tool
   TrueRes.exe --info          Display the current primary monitor resolution
   TrueRes.exe 1280 720        Switch to 1280x720 (automatically detect highest refresh rate)
   TrueRes.exe 1280 720 360    Switch to 1280x720 @ 360Hz
+  TrueRes.exe --selftest-layout  Layout self-check (prints PASS/FAIL per control position)
+  (The TRUE_RES_INSTALL_DIR environment variable overrides the install directory; for testing.)
 
 [Operation Logic]
   - Uses EnumDisplayDevices to find the primary display device.
@@ -197,6 +207,19 @@ VAL-TrueRes - Main Monitor Resolution Quick Switch Tool
   resolution". Some 2K monitors advertise 4K in their EDID, so blindly
   selecting the highest mode may choose the wrong resolution.
   Therefore, the first row provides three common native-resolution buttons.
+
+[Log File (For Bug Reports)]
+  - The program writes every software message (success and failure, with level and
+    timestamp) to a log file next to the exe. A new file is created on every launch,
+    named TrueRes_yyyyMMdd_HHmmss.log.
+  - Only the five most recent log files are kept; the oldest ones are deleted first.
+  - If the exe directory is not writable, the log falls back to the system temp directory.
+  - On an unhandled exception the program shows a dialog with the exception message and
+    also writes it to the log.
+  - When reporting a problem, please attach the matching log file or copy the relevant lines.
+  - Update check: at startup the latest Release tag is queried via the GitHub API.
+    A new version shows a dialog with a download link (skippable); when already latest
+    no dialog appears; a failed query is skipped silently and the reason is logged.
 
 [Recompiling]
   Right-click build.ps1 -> Run with PowerShell.
@@ -232,6 +255,10 @@ VAL-TrueRes - Main Monitor Resolution Quick Switch Tool
   save_settings.json    Settings for language, font size, theme, automatic monitor
                         checks, and manual refresh-rate state (created on first launch; stored in
                         the same directory as the exe)
+  save_detected_hz.json Record of the highest refresh rate historically detected per
+                        resolution (created on first launch; used by the refresh-rate
+                        hint; stored in the same directory as the exe)
+  TrueRes_yyyyMMdd_HHmmss.log  Run log file (new per launch; five newest kept; stored next to the exe)
 
 [Disclaimer and Usage Warnings]
   - Unofficial third-party tool: VAL-TrueRes is an independently developed

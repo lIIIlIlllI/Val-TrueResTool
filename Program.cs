@@ -9,8 +9,8 @@ using System.Threading;
 using System.Windows.Forms;
 
 // 版本戳記：與「文件\Val-TrueRes」已安裝副本比對、以及 GitHub 更新檢查用
-[assembly: System.Reflection.AssemblyVersion("1.2.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.2.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.2.1.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.2.1.0")]
 
 namespace TrueRes
 {
@@ -21,7 +21,7 @@ namespace TrueRes
         const int ATTACH_PARENT_PROCESS = -1;
 
         /// <summary>目前軟體版本號（與 GitHub Release tag 比對用）。</summary>
-        public const string AppVersion = "1.2.0";
+        public const string AppVersion = "1.2.1";
 
         [STAThread]
         static int Main(string[] args)
@@ -150,9 +150,12 @@ namespace TrueRes
             }
         }
 
-        // ── 檔案 log：所有軟體訊息（正面／負面、含等級與時間戳）寫到 exe 同目錄 TrueRes.log，
-        //    使用者遇到問題時可直接搜檔、複製內容回報；exe 目錄不可寫時退到系統暫存目錄。──
+        // ── 檔案 log：所有軟體訊息（正面／負面、含等級與時間戳）寫到 exe 同目錄，
+        //    每次啟動新開一份 TrueRes_yyyyMMdd_HHmmss.log，總共只保留最新 5 份
+        //    （優先刪最舊的）；exe 目錄不可寫時退到系統暫存目錄。
+        //    使用者遇到問題時可直接搜檔、複製內容回報。──
         static readonly object FileLogLock = new object();
+        static string fileLogPath;
 
         public static void FileLog(string level, string msg)
         {
@@ -163,21 +166,26 @@ namespace TrueRes
             {
                 try
                 {
-                    string path = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "TrueRes.log");
-                    try { System.IO.File.AppendAllText(path, line, System.Text.Encoding.UTF8); }
-                    catch
+                    if (fileLogPath == null)
                     {
-                        System.IO.File.AppendAllText(
-                            System.IO.Path.Combine(System.IO.Path.GetTempPath(), "TrueRes.log"), line,
-                            System.Text.Encoding.UTF8);
+                        string stem = "TrueRes_" + DateTime.Now.ToString("yyyyMMdd_HHmmss");
+                        fileLogPath = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, stem + ".log");
+                        try { System.IO.File.CreateText(fileLogPath).Dispose(); }
+                        catch
+                        {
+                            // exe 目錄不可寫：退到系統暫存目錄
+                            fileLogPath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), stem + ".log");
+                        }
                     }
-                    // 輪替：超過 2MB 滾到 .old，避免無限增長
-                    System.IO.FileInfo fi = new System.IO.FileInfo(path);
-                    if (fi.Exists && fi.Length > 2 * 1024 * 1024)
+                    System.IO.File.AppendAllText(fileLogPath, line, System.Text.Encoding.UTF8);
+                    // 保留：連同當份總共只留 5 個 log 檔，優先刪最舊的
+                    string dir = System.IO.Path.GetDirectoryName(fileLogPath);
+                    string[] files = System.IO.Directory.GetFiles(dir, "TrueRes_*.log");
+                    Array.Sort(files, StringComparer.OrdinalIgnoreCase);   // 檔名含時間戳→字典序＝時間序
+                    for (int i = 0; i + 5 < files.Length; i++)
                     {
-                        string old = path + ".old";
-                        if (System.IO.File.Exists(old)) System.IO.File.Delete(old);
-                        System.IO.File.Move(path, old);
+                        try { System.IO.File.Delete(files[i]); }
+                        catch { }
                     }
                 }
                 catch
@@ -1505,7 +1513,7 @@ namespace TrueRes
             }
         }
 
-        /// <summary>更新率提醒對話框：情況說明＋排查建議；顯示 2 秒後自動關閉（不需使用者點擊），
+        /// <summary>更新率提醒對話框：情況說明＋排查建議；顯示 1 秒後自動關閉（不需使用者點擊），
         /// 內容同時寫入檔案 log，關閉後仍可隨時查閱。</summary>
         void ShowHzHintDialog(string body)
         {
@@ -1527,9 +1535,9 @@ namespace TrueRes
             dlg.Controls.Add(ok);
             dlg.AcceptButton = ok;
             dlg.ClientSize = new Size(600, 264 + 34 + 14);
-            // 2 秒自動關閉；[確定] 鈕仍可按來提前關閉
+            // 1 秒自動關閉；[確定] 鈕仍可按來提前關閉
             System.Windows.Forms.Timer autoClose = new System.Windows.Forms.Timer();
-            autoClose.Interval = 2000;
+            autoClose.Interval = 1000;
             autoClose.Tick += delegate
             {
                 autoClose.Stop();
