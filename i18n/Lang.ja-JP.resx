@@ -427,4 +427,16 @@ CVT-RB（Reduced Blanking、ブランキング縮小）とは？
 {0}
 ご不便をおかけして申し訳ありません。</value>
   </data>
+  <data name="rem_hz_title" xml:space="preserve">
+    <value>リフレッシュレート通知</value>
+  </data>
+  <data name="rem_hz_short" xml:space="preserve">
+    <value>この解析度は過去に最高 {0}Hz を検出しましたが、今回は {1}Hz のみ適用されました。</value>
+  </data>
+  <data name="rem_hz_tip" xml:space="preserve">
+    <value>考えられる原因と提案：
+1. 対象の更新率がドライバーのカスタムモードの可能性があります：NVIDIA コントロールパネルで当該解像度＋更新率のカスタム解像度を作成してください（タイミングは CVT または CVT-RB を選ぶとブランキングを減らせます）；
+2. 螢幕によって解像度ごとの最高更新率が異なる場合があります（デュアルモード、低解像度高更新率も正常）：当該解像度で検出された値を基準に確認してください；
+3. 「手動で更新率を指定」にチェックして目標値を入力し、強制試行することもできます。</value>
+  </data>
 </root>

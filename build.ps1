@@ -25,4 +25,4 @@ if ($LASTEXITCODE -eq 0) {
     Write-Host "編譯成功: $src\TrueRes.exe" -ForegroundColor Green
 } else {
     Write-Host "編譯失敗 (Exit $LASTEXITCODE)" -ForegroundColor Red
-}
+}exit $LASTEXITCODE

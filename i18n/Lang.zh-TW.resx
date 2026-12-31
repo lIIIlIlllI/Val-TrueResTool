@@ -427,4 +427,16 @@ CVT-RB（Reduced Blanking，減少消隱）是什麼？
 {0}
 造成不便敬請見諒。</value>
   </data>
+  <data name="rem_hz_title" xml:space="preserve">
+    <value>更新率提醒</value>
+  </data>
+  <data name="rem_hz_short" xml:space="preserve">
+    <value>此解析度過去曾偵測到最高 {0}Hz，這次只套用到 {1}Hz。</value>
+  </data>
+  <data name="rem_hz_tip" xml:space="preserve">
+    <value>可能原因與建議：
+1. 目標更新率可能是驅動程式自訂模式：請到 NVIDIA 控制面板建立該解析度＋該更新率的自訂解析度（計時可選 CVT 或 CVT-RB 以減少消隱）；
+2. 部分螢幕各解析度的最高更新率不同（雙模、低解析度高更新率都屬正常），請以該解析度自己偵測到的值為準排查；
+3. 也可以勾選「手動指定更新率」填入目標更新率強制嘗試。</value>
+  </data>
 </root>

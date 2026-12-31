@@ -350,8 +350,9 @@ namespace TrueRes
             return code;
         }
 
-        /// <summary>常見高更新率探測階梯（Hz）：供列舉清單漏列的自訂模式使用。</summary>
-        static readonly int[] HzProbeLadder = { 200, 240, 300, 360, 400, 480, 600 };
+        /// <summary>常見高更新率探測階梯（Hz）：供列舉清單漏列的自訂模式使用。
+        /// 含雙模螢幕／低解析度高更新率螢幕的常見值（如 1080p@480、1440p@540、720p@720）。</summary>
+        static readonly int[] HzProbeLadder = { 144, 165, 175, 200, 240, 300, 360, 400, 480, 540, 600, 720 };
 
         /// <summary>由 startHz 之上依階梯逐級以 CDS_TEST 驗證（不改變顯示），
         /// 回傳驅動程式支援的最高一級；沒有任何通過時回傳 0。</summary>
@@ -366,6 +367,80 @@ namespace TrueRes
             return found;
         }
     }
+    /// <summary>
+    /// 各解析度「歷史偵測到最高更新率」快取：save_detected_hz.json（格式 {"1920x1440":360,...}）。
+    /// 只取較大值（保留歷史）：切換後套用的更新率高於歷史偵測時不提醒、低於時彈窗提醒。
+    /// </summary>
+    public class DetHzStore
+    {
+        public static Dictionary<string, int> Map = new Dictionary<string, int>();
+
+        static DetHzStore()
+        {
+            Load();
+        }
+
+        static string JsonPath()
+        {
+            return System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "save_detected_hz.json");
+        }
+
+        public static void Load()
+        {
+            Map = new Dictionary<string, int>();
+            try
+            {
+                string p = JsonPath();
+                if (!System.IO.File.Exists(p)) return;
+                string txt = System.IO.File.ReadAllText(p, System.Text.Encoding.UTF8);
+                MatchCollection ms = Regex.Matches(txt, "\"([0-9]+x[0-9]+)\"\\s*:\\s*([0-9]+)");
+                foreach (Match m in ms)
+                {
+                    int hz;
+                    if (int.TryParse(m.Groups[2].Value, out hz)) Map[m.Groups[1].Value] = hz;
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        public static void Save()
+        {
+            try
+            {
+                StringBuilder sb = new StringBuilder();
+                sb.Append("{");
+                bool first = true;
+                foreach (KeyValuePair<string, int> kv in Map)
+                {
+                    if (!first) sb.Append(",");
+                    first = false;
+                    sb.Append("\"" + kv.Key + "\":" + kv.Value);
+                }
+                sb.Append("}");
+                System.IO.File.WriteAllText(JsonPath(), sb.ToString(), new UTF8Encoding(false));
+            }
+            catch
+            {
+            }
+        }
+
+        public static int Get(int w, int h)
+        {
+            int v;
+            return Map.TryGetValue(w + "x" + h, out v) ? v : 0;
+        }
+
+        /// <summary>Merge one detection result: only update when larger (preserve the historical maximum).</summary>
+        public static void Merge(int w, int h, int hz)
+        {
+            string k = w + "x" + h;
+            int old;
+            if (!Map.TryGetValue(k, out old) || hz > old) Map[k] = hz;
+        }
+    }
+
     /// <summary>
     /// 自訂解析度儲存：存於 exe 同目錄的 save_custom_res.json，共 3 個位置。
     /// </summary>
@@ -814,6 +889,8 @@ namespace TrueRes
                 RefreshInfo(); CheckConfigWritable(); CheckInstalledReminder();
                 if (I18n.AutoCheck) RefreshMonitorLamp(true);
                 Log(I18n.T("msg_translation_note"));
+                // 把各解析度「歷史偵測最高更新率」合併進快取（套用值低於歷史偵測時提醒用）
+                MergeDetectedHzCache();
                 // 更新檢查：啟動時查一次＋之後每一小時查一次（自動模式：網路失敗靜默）
                 _updateTimer = new System.Windows.Forms.Timer { Interval = 3600000 };
                 _updateTimer.Tick += delegate { CheckUpdate(true); };
@@ -1323,9 +1400,69 @@ namespace TrueRes
         void DoApply(int w, int h)
         {
             string msg;
-            Program.ApplyResolution(w, h, chkManual.Checked, (int)numHz.Value, out msg);
+            int code = Program.ApplyResolution(w, h, chkManual.Checked, (int)numHz.Value, out msg);
             Log(msg);
             RefreshInfo();
+            // 更新率提醒：成功切換後讀回實際套用更新率，與該解析度歷史偵測比較，偏低則彈窗提醒；
+            // 失敗時也給出排查方向（自訂解析度／CVT-RB 計時／手動更新率／各解析度差異）
+            if (code == 0 || code == -1)
+            {
+                DisplayHelper.DEVMODE cur;
+                if (DisplayHelper.GetCurrent(DisplayHelper.GetPrimaryDeviceName(), out cur))
+                {
+                    int cached = DetHzStore.Get(w, h);
+                    int actual = cur.dmDisplayFrequency;
+                    if (cached > 0 && actual > 0 && actual < cached)
+                        ShowHzHintDialog(string.Format(I18n.T("rem_hz_short"), cached, actual));
+                }
+            }
+            else
+            {
+                ShowHzHintDialog(msg + "\r\n" + I18n.T("rem_hz_tip"));
+            }
+        }
+
+        /// <summary>更新率提醒對話框：情況說明＋排查建議。</summary>
+        void ShowHzHintDialog(string body)
+        {
+            Form dlg = new Form
+            {
+                Text = I18n.T("rem_hz_title"),
+                FormBorderStyle = FormBorderStyle.FixedDialog,
+                StartPosition = FormStartPosition.CenterParent,
+                ShowInTaskbar = false,
+                MinimizeBox = false,
+                MaximizeBox = false,
+                Font = new Font(I18n.FontFamily(), 12F)
+            };
+            Label lbl = new Label { Left = 20, Top = 16, Width = 560, Height = 240, Text = body };
+            dlg.Controls.Add(lbl);
+            Button ok = new Button { Left = 240, Top = 264, Width = 120, Height = 34, Text = I18n.T("btn_ok") };
+            ok.DialogResult = DialogResult.OK;
+            dlg.Controls.Add(ok);
+            dlg.AcceptButton = ok;
+            dlg.ClientSize = new Size(600, 264 + 34 + 14);
+            dlg.ShowDialog(this);
+        }
+
+        /// <summary>列舉一次所有模式，把各解析度的最高更新率合併進 DetHzStore（只取較大值、保留歷史）。</summary>
+        void MergeDetectedHzCache()
+        {
+            try
+            {
+                string dev = DisplayHelper.GetPrimaryDeviceName();
+                List<DisplayHelper.DEVMODE> modes = DisplayHelper.EnumModes(dev);
+                foreach (DisplayHelper.DEVMODE m in modes)
+                {
+                    if ((m.dmDisplayFlags & DisplayHelper.DM_INTERLACED) != 0) continue;
+                    if (m.dmDisplayFrequency <= 0) continue;
+                    DetHzStore.Merge(m.dmPelsWidth, m.dmPelsHeight, m.dmDisplayFrequency);
+                }
+                DetHzStore.Save();
+            }
+            catch
+            {
+            }
         }
 
         /// <summary>一鍵安裝：把 exe + 自訂設定檔複製到「文件\Val-TrueRes」，並在使用者開始選單建立「.Val拉伸工具」捷徑（無需管理員權限）。</summary>

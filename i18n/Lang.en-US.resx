@@ -427,4 +427,16 @@ Tutorial video (audio is in Chinese):
 {0}
 Sorry for the inconvenience.</value>
   </data>
+  <data name="rem_hz_title" xml:space="preserve">
+    <value>Refresh rate hint</value>
+  </data>
+  <data name="rem_hz_short" xml:space="preserve">
+    <value>This resolution was previously detected up to {0}Hz, but only {1}Hz was applied this time.</value>
+  </data>
+  <data name="rem_hz_tip" xml:space="preserve">
+    <value>Possible causes and tips:
+1. The target refresh rate may be a driver-custom mode: create a custom resolution at this resolution and refresh rate in NVIDIA Control Panel (timing CVT or CVT-RB to reduce blanking);
+2. Some monitors have different maximum refresh rates per resolution (dual-mode or high-refresh-at-low-res panels are normal); troubleshoot using the value detected for this resolution;
+3. You can also tick "Manually specify refresh rate" and enter the target value to force the attempt.</value>
+  </data>
 </root>
