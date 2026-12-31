@@ -38,6 +38,12 @@ VAL-TrueRes - Main Monitor Resolution Quick Switch Tool
          the refresh rate entered in the box on the right
          (off by default; default value 60; range 24~1000).
        - A red usage note appears directly below the refresh rate settings.
+       - If the target refresh rate is missing from the enumerated mode list (e.g. a
+         refresh rate of a custom resolution added in the NVIDIA Control Panel), the
+         tool first validates driver support via CDS_TEST and applies it by override
+         when accepted (the log shows "driver supports ... applied via override");
+         in auto mode it also probes a common ladder above the enumerated maximum
+         (200/240/300/360/400/480/600 Hz)
     7. Bottom: Operation log (automatically fills the remaining space)
 
   ■ Right column (top to bottom)

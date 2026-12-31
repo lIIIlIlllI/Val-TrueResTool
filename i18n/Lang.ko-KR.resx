@@ -389,4 +389,7 @@ CVT-RB(Reduced Blanking, 블랭킹 축소)란?
   <data name="btn_recheck" xml:space="preserve">
     <value>다시 확인</value>
   </data>
+  <data name="rc_override_hz">
+    <value>드라이버가 {0}Hz를 지원합니다(열거 목록에 없음), 재정의 적용함({1})</value>
+  </data>
 </root>

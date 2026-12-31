@@ -389,4 +389,7 @@ CVT-RB（Reduced Blanking、ブランキング縮小）とは？
   <data name="btn_recheck" xml:space="preserve">
     <value>再チェック</value>
   </data>
+  <data name="rc_override_hz">
+    <value>ドライバが {0}Hz をサポート（列挙リストに無し）、上書き適用しました（{1}）</value>
+  </data>
 </root>

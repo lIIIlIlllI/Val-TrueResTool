@@ -78,6 +78,7 @@ namespace TrueRes
         public const int DM_DISPLAYFREQUENCY = 0x400000;
         public const int DM_INTERLACED = 0x2;
         public const uint CDS_UPDATEREGISTRY = 0x01;
+        public const uint CDS_TEST = 0x02;
 
         /// <summary>取得主螢幕裝置名稱（如 \\.\DISPLAY1）；找不到時回傳空字串（NULL=預設顯示器）。</summary>
         public static string GetPrimaryDeviceName()
@@ -171,6 +172,33 @@ namespace TrueRes
             dm.dmSize = (short)Marshal.SizeOf(typeof(DEVMODE));
             if (string.IsNullOrEmpty(deviceName)) deviceName = null;
             return ChangeDisplaySettingsEx(deviceName, ref dm, IntPtr.Zero, CDS_UPDATEREGISTRY, IntPtr.Zero);
+        }
+
+        /// <summary>
+        /// 以 baseMode 為基底構造「覆蓋模式」：只標明解析度＋更新率（dmFields 僅 PELS/FREQ），
+        /// 時序交由驅動程式內部模式表查詢（列舉清單漏列的自訂模式靠這條路套用）。
+        /// </summary>
+        public static DEVMODE BuildOverride(DEVMODE baseMode, int width, int height, int hz)
+        {
+            DEVMODE dm = baseMode;
+            dm.dmSize = (short)Marshal.SizeOf(typeof(DEVMODE));
+            dm.dmPelsWidth = width;
+            dm.dmPelsHeight = height;
+            dm.dmDisplayFrequency = hz;
+            dm.dmFields = DM_PELSWIDTH | DM_PELSHEIGHT | DM_DISPLAYFREQUENCY;
+            return dm;
+        }
+
+        /// <summary>
+        /// CDS_TEST 驗證（不改變顯示）：驅動程式模式表是否支援指定解析度＋更新率。
+        /// 用於偵測 EnumDisplaySettings 列舉清單漏列、但驅動程式表存在的模式
+        /// （例如 NVIDIA 控制面板新增的自訂解析度更新率）。
+        /// </summary>
+        public static bool TestMode(string deviceName, int width, int height, int hz, DEVMODE baseMode)
+        {
+            DEVMODE dm = BuildOverride(baseMode, width, height, hz);
+            if (string.IsNullOrEmpty(deviceName)) deviceName = null;
+            return ChangeDisplaySettingsEx(deviceName, ref dm, IntPtr.Zero, CDS_TEST, IntPtr.Zero) == 0;
         }
 
         /// <summary>取所有模式中最大的更新率（沒有任何有效模式時回傳 0）。</summary>

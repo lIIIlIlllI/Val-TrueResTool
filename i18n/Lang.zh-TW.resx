@@ -389,4 +389,7 @@ CVT-RB（Reduced Blanking，減少消隱）是什麼？
   <data name="btn_recheck" xml:space="preserve">
     <value>重新檢查</value>
   </data>
+  <data name="rc_override_hz">
+    <value>驅動程式支援 {0}Hz（未列於列舉清單），已覆蓋套用（{1}）</value>
+  </data>
 </root>

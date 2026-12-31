@@ -135,8 +135,10 @@ namespace TrueRes
 
         /// <summary>
         /// 核心：把主螢幕切換到指定解析度。
-        /// useManual=false：自動偵測該解析度下主螢幕支援的最高更新率；
-        /// useManual=true ：使用指定的 manualHz（優先取不高於它的模式，否則取最接近者）。
+        /// useManual=false：自動偵測該解析度下主螢幕支援的最高更新率
+        ///   （另對列舉清單漏列的自訂模式逐一探測常見高更新率階梯）；
+        /// useManual=true ：使用指定的 manualHz（優先取不高於它的模式，否則取最接近者；
+        ///   若列舉清單沒有該更新率，先以 CDS_TEST 驗證驅動程式支援，通過則覆蓋套用）。
         /// 若偵測不到相符模式，仍以目前設定為基底強制套用（best-effort）。
         /// </summary>
         public static int ApplyResolution(int width, int height, bool useManual, int manualHz, out string message)
@@ -164,8 +166,27 @@ namespace TrueRes
             if (DisplayHelper.TryFindBestMatch(modes, width, height, targetHz, out best))
             {
                 target = best;
-                how = string.Format(I18n.T("rc_found_mode"),
-                    target.dmPelsWidth, target.dmPelsHeight, target.dmDisplayFrequency, hzSource);
+                // 驅動程式表存在、但列舉清單漏列的模式（例如 NVIDIA 控制面板自訂解析度）：
+                // 手動模式驗證指定更新率、自動模式探測常見高更新率階梯；CDS_TEST 通過即覆蓋套用。
+                int overrideHz = 0;
+                if (useManual && manualHz > 0 && manualHz > best.dmDisplayFrequency)
+                {
+                    if (DisplayHelper.TestMode(dev, width, height, manualHz, best)) overrideHz = manualHz;
+                }
+                else if (!useManual)
+                {
+                    overrideHz = ProbeHighestCustom(dev, width, height, best.dmDisplayFrequency, best);
+                }
+                if (overrideHz > 0)
+                {
+                    target = DisplayHelper.BuildOverride(best, width, height, overrideHz);
+                    how = string.Format(I18n.T("rc_override_hz"), overrideHz, hzSource);
+                }
+                else
+                {
+                    how = string.Format(I18n.T("rc_found_mode"),
+                        target.dmPelsWidth, target.dmPelsHeight, target.dmDisplayFrequency, hzSource);
+                }
             }
             else
             {
@@ -197,6 +218,22 @@ namespace TrueRes
             message = string.Format(I18n.T("rc_result"),
                 devLabel, how, DisplayHelper.DescribeReturnCode(code));
             return code;
+        }
+
+        /// <summary>常見高更新率探測階梯（Hz）：供列舉清單漏列的自訂模式使用。</summary>
+        static readonly int[] HzProbeLadder = { 200, 240, 300, 360, 400, 480, 600 };
+
+        /// <summary>由 startHz 之上依階梯逐級以 CDS_TEST 驗證（不改變顯示），
+        /// 回傳驅動程式支援的最高一級；沒有任何通過時回傳 0。</summary>
+        static int ProbeHighestCustom(string dev, int width, int height, int startHz, DisplayHelper.DEVMODE baseMode)
+        {
+            int found = 0;
+            foreach (int hz in HzProbeLadder)
+            {
+                if (hz <= startHz || hz > 1000) continue;
+                if (DisplayHelper.TestMode(dev, width, height, hz, baseMode)) found = hz;
+            }
+            return found;
         }
     }
     /// <summary>

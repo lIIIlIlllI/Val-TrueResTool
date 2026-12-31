@@ -389,4 +389,7 @@ Tutorial video (audio is in Chinese):
   <data name="btn_recheck" xml:space="preserve">
     <value>Re-check</value>
   </data>
+  <data name="rc_override_hz">
+    <value>Driver supports {0}Hz (not in the enumerated list); applied via override ({1})</value>
+  </data>
 </root>
