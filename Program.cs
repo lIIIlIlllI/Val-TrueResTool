@@ -594,9 +594,10 @@ namespace TrueRes
 
             lblInfo = new Label
             {
-                Left = 12, Top = 8, Width = 648, Height = 24, AutoSize = false,
+                Left = 12, Top = 8, Width = 648, Height = 30, AutoSize = false,
                 Text = I18n.T("reading_info"),
-                ForeColor = Color.DarkBlue
+                ForeColor = Color.DarkBlue,
+                TextAlign = ContentAlignment.MiddleLeft
             };
             Controls.Add(lblInfo);
 
@@ -630,8 +631,9 @@ namespace TrueRes
             // 右上角：語言下拉式選單（預設依系統語系，可隨時切換，方便日後新增語言）
             lblLang = new Label
             {
-                Left = 830, Top = 13, Width = 60, Height = 22, AutoSize = false,
-                Text = I18n.T("lang_label"), ForeColor = Color.Gray
+                Left = 830, Top = 10, Width = 60, Height = 26, AutoSize = false,
+                Text = I18n.T("lang_label"), ForeColor = Color.Gray,
+                TextAlign = ContentAlignment.MiddleLeft
             };
             Controls.Add(lblLang);
             cmbLang = new ComboBox
@@ -659,23 +661,23 @@ namespace TrueRes
                 new int[][] { new[] { 1920, 1080 }, new[] { 2560, 1440 }, new[] { 3840, 2160 } });
 
             // 第二排：過度解析度
-            AddRow(84, 1, new string[] { "1280 x 720", "1024 x 768" },
+            AddRow(88, 1, new string[] { "1280 x 720", "1024 x 768" },
                 new int[][] { new[] { 1280, 720 }, new[] { 1024, 768 } });
 
             // 第三排：4:3 解析度
-            AddRow(128, 2, new string[] { "1440 x 1080", "1920 x 1440", "2880 x 2160" },
+            AddRow(136, 2, new string[] { "1440 x 1080", "1920 x 1440", "2880 x 2160" },
                 new int[][] { new[] { 1440, 1080 }, new[] { 1920, 1440 }, new[] { 2880, 2160 } });
 
             // 第四排：其他
-            AddRow(172, 3, new string[] { "1568 x 1080", "1680 x 1050", "2088 x 1440", "2090 x 1440" },
+            AddRow(184, 3, new string[] { "1568 x 1080", "1680 x 1050", "2088 x 1440", "2090 x 1440" },
                 new int[][] { new[] { 1568, 1080 }, new[] { 1680, 1050 }, new[] { 2088, 1440 }, new[] { 2090, 1440 } });
 
             // 第五排：自訂（3 個位置，存 save_custom_res.json）
-            rowLabels[4] = MakeRowLabel(216, "row_custom");
+            rowLabels[4] = MakeRowLabel(232, "row_custom", BtnH);
             for (int i = 0; i < CustomResStore.SlotCount; i++)
             {
                 int slot = i;
-                Button b = MakeButton(store.SlotText(i), BtnX + i * (BtnW + BtnGap), 216, BtnW, BtnH);
+                Button b = MakeButton(store.SlotText(i), BtnX + i * (BtnW + BtnGap), 232, BtnW, BtnH);
                 b.ForeColor = store.IsEmpty(i) ? Color.Gray : Color.DarkGreen;
                 b.Click += delegate
                 {
@@ -709,14 +711,16 @@ namespace TrueRes
                 customSlots[i] = b;
                 Controls.Add(b);
             }
-            // 加入自訂解析度（寬 x 高）
-            rowLabels[5] = MakeRowLabel(260, "row_add_custom");
-            numW = MakeNumeric(BtnX, 260, 90, 7680, 320, 1280);
-            numH = MakeNumeric(BtnX + 116, 260, 90, 4320, 240, 720);
+            // 加入自訂解析度（寬 x 高）：列帶高 34；數字框高度由 WinForms 於 handle 建立後自動調整，
+            // 故垂直置中改於 Shown 時以實際 Height 重算（CenterNumericsInBands）
+            const int Row5Y = 280, Row5Band = 34;
+            rowLabels[5] = MakeRowLabel(Row5Y, "row_add_custom", Row5Band);
+            numW = MakeNumeric(BtnX, Row5Y, 90, 7680, 320, 1280);
+            numH = MakeNumeric(BtnX + 116, Row5Y, 90, 4320, 240, 720);
             Controls.Add(numW);
             Controls.Add(numH);
-            Controls.Add(new Label { Left = BtnX + 94, Top = 264, Width = 14, Height = 22, Text = "x" });
-            btnAdd = MakeButton(I18n.T("btn_add_custom"), BtnX + 214, 259, 150, 30);
+            Controls.Add(new Label { Left = BtnX + 94, Top = Row5Y + (Row5Band - 22) / 2, Width = 14, Height = 22, Text = "x", TextAlign = ContentAlignment.MiddleCenter });
+            btnAdd = MakeButton(I18n.T("btn_add_custom"), BtnX + 214, Row5Y + (Row5Band - Row5Band) / 2 + 2, 150, 30);
             btnAdd.Click += delegate
             {
                 int w = (int)numW.Value, h = (int)numH.Value;
@@ -735,9 +739,10 @@ namespace TrueRes
             Controls.Add(btnAdd);
             lblHintRightClick = new Label
             {
-                Left = BtnX + 372, Top = 264, Width = 190, Height = 22, AutoSize = false,
+                Left = BtnX + 372, Top = Row5Y + (Row5Band - 22) / 2, Width = 190, Height = 22, AutoSize = false,
                 Text = I18n.T("hint_right_click"),
-                ForeColor = Color.Gray
+                ForeColor = Color.Gray,
+                TextAlign = ContentAlignment.MiddleLeft
             };
             Controls.Add(lblHintRightClick);
 
@@ -745,12 +750,12 @@ namespace TrueRes
             // 勾選狀態與輸入數值存於 save_settings.json，跨啟動保留（不會自動取消勾選）
             chkManual = new CheckBox
             {
-                Left = 12, Top = 308, Width = 500, Height = 30, AutoSize = false,
+                Left = 12, Top = 322, Width = 500, Height = 30, AutoSize = false,
                 Text = I18n.T("chk_manual"),
                 Checked = I18n.ManualChecked
             };
             Controls.Add(chkManual);
-            numHz = MakeNumeric(540, 307, 80, 1000, 24, I18n.ManualHz);
+            numHz = MakeNumeric(540, 322, 80, 1000, 24, I18n.ManualHz);
             Controls.Add(numHz);
             chkManual.CheckedChanged += delegate
             {
@@ -762,12 +767,12 @@ namespace TrueRes
                 I18n.ManualHz = (int)numHz.Value;
                 I18n.SaveSettings();
             };
-            Controls.Add(new Label { Left = 624, Top = 311, Width = 34, Height = 22, Text = "Hz" });
+            Controls.Add(new Label { Left = 624, Top = 322 + (30 - 22) / 2, Width = 34, Height = 22, Text = "Hz", TextAlign = ContentAlignment.MiddleLeft });
 
             // 紅色說明（緊接在「手動指定更新率」下方）
             lblRedDesc = new Label
             {
-                Left = 12, Top = 344, Width = 648, Height = 118, AutoSize = false,
+                Left = 12, Top = 364, Width = 648, Height = 118, AutoSize = false,
                 ForeColor = Color.Red,
                 Text = I18n.T("red_desc")
             };
@@ -802,7 +807,8 @@ namespace TrueRes
             {
                 Left = 716, Top = 537, Width = 392, Height = 24, AutoSize = false,
                 Text = "",
-                ForeColor = Color.DarkSlateGray
+                ForeColor = Color.DarkSlateGray,
+                TextAlign = ContentAlignment.MiddleLeft
             };
             Controls.Add(lblMonStatus);
 
@@ -839,7 +845,8 @@ namespace TrueRes
             {
                 Left = 684, Top = 692, Width = 280, Height = 30, AutoSize = false,
                 Text = Tf("ver_label", Program.AppVersion),
-                ForeColor = Color.DarkSlateGray
+                ForeColor = Color.DarkSlateGray,
+                TextAlign = ContentAlignment.MiddleLeft
             };
             Controls.Add(lblVersion);
             btnCheckUpdate = MakeButton(I18n.T("btn_check_update"), 988, 692, 120, 30);
@@ -853,7 +860,7 @@ namespace TrueRes
 
             txtLog = new TextBox
             {
-                Left = 12, Top = 474, Width = 648, Height = 216,
+                Left = 12, Top = 494, Width = 648, Height = 196,
                 Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical,
                 BackColor = Color.White, TabStop = false,
                 Font = new Font(I18n.FontFamily(), 12.75F)
@@ -891,6 +898,8 @@ namespace TrueRes
                 Log(I18n.T("msg_translation_note"));
                 // 把各解析度「歷史偵測最高更新率」合併進快取（套用值低於歷史偵測時提醒用）
                 MergeDetectedHzCache();
+                // 數字框高度在 handle 建立後才定案：以實際 Height 把數字框在列帶內垂直置中
+                CenterNumericsInBands();
                 // 更新檢查：啟動時查一次＋之後每一小時查一次（自動模式：網路失敗靜默）
                 _updateTimer = new System.Windows.Forms.Timer { Interval = 3600000 };
                 _updateTimer.Tick += delegate { CheckUpdate(true); };
@@ -983,7 +992,7 @@ namespace TrueRes
             double ky = ClientSize.Height / 700.0;
             int splitX = (int)System.Math.Round(_splitXBase * kx);
             int left = (int)System.Math.Round(12 * kx);
-            int top = (int)System.Math.Round(474 * ky);
+            int top = (int)System.Math.Round(494 * ky);
             int w = splitX - left - (int)System.Math.Round(12 * kx);
             int h = ClientSize.Height - top - (int)System.Math.Round(10 * ky);
             if (w < 100) w = 100;
@@ -1038,8 +1047,8 @@ namespace TrueRes
             lblMonLamp.Bounds = new Rectangle(rx, lampY, (int)System.Math.Round(26 * kx), (int)System.Math.Round(28 * ky));
             if (lblMonStatus != null)
                 lblMonStatus.Bounds = new Rectangle(rx + (int)System.Math.Round(32 * kx),
-                    lampY + (int)System.Math.Round(3 * ky),
-                    rw - (int)System.Math.Round(32 * kx), (int)System.Math.Round(24 * ky));
+                    lampY,
+                    rw - (int)System.Math.Round(32 * kx), (int)System.Math.Round(28 * ky));
 
             // 安裝提示欄：從右上區塊下方拉伸到燈號列上方
             if (lblInstallHint != null)
@@ -1232,6 +1241,7 @@ namespace TrueRes
             if (lblRedDesc != null) lblRedDesc.ForeColor = dark ? Theme.RedFore : Color.Red;
             if (lblInstallHint != null) lblInstallHint.ForeColor = dark ? Theme.MutedFore : Color.DarkSlateGray;
             if (lblMonStatus != null) lblMonStatus.ForeColor = dark ? Theme.MutedFore : Color.DarkSlateGray;
+            if (lblVersion != null) lblVersion.ForeColor = dark ? Theme.LampGreenDark : Theme.LampGreenLight;
             if (lblMonHowto != null) lblMonHowto.ForeColor = dark ? Theme.MutedFore : Color.DarkSlateGray;
             UpdateMonitorLampVisual();   // 深淺色切換時重上色燈號（不重新查詢 WMI）
 
@@ -1334,10 +1344,16 @@ namespace TrueRes
 
         Label MakeRowLabel(int y, string key)
         {
+            return MakeRowLabel(y, key, BtnH);
+        }
+
+        Label MakeRowLabel(int y, string key, int band)
+        {
             Label l = new Label
             {
-                Left = RowLabelX, Top = y + 7, Width = 84, Height = 24, AutoSize = false,
-                Text = I18n.T(key), ForeColor = Color.DarkSlateGray
+                Left = RowLabelX, Top = y, Width = 84, Height = band, AutoSize = false,
+                Text = I18n.T(key), ForeColor = Color.DarkSlateGray,
+                TextAlign = ContentAlignment.MiddleLeft
             };
             Controls.Add(l);
             return l;
@@ -1462,6 +1478,25 @@ namespace TrueRes
             }
             catch
             {
+            }
+        }
+
+        /// <summary>數字框（寬/高/Hz）在 handle 建立、字型定案後以實際 Height 在列帶內垂直置中，並回寫版面快照。</summary>
+        void CenterNumericsInBands()
+        {
+            CenterNumericInBand(numW, 280, 34);
+            CenterNumericInBand(numH, 280, 34);
+            CenterNumericInBand(numHz, 322, 30);
+        }
+
+        void CenterNumericInBand(NumericUpDown n, int bandY, int band)
+        {
+            if (n == null) return;
+            n.Top = bandY + (band - n.Height) / 2;
+            foreach (LayoutItem item in _layout)
+            {
+                if (item.C != n) continue;
+                item.B = new Rectangle(item.B.X, n.Top, item.B.Width, n.Height);
             }
         }
 
