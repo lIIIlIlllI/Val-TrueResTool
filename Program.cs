@@ -144,8 +144,13 @@ namespace TrueRes
                 }
                 return false;   // 未安裝：維持現行提醒流程
             }
-            catch
+            catch (Exception ex)
             {
+                // 最常見原因：安裝目錄副本正在執行、檔案被鎖住，覆蓋複製被擋→
+                // 退回直接執行自己（使用者按的那份新版本照常運行，但不自殺），
+                // 留 WARN 供診斷（否則失敗無從追查）
+                FileLog("WARN", "relocate failed, running self instead: "
+                    + (ex == null ? "(null)" : ex.GetType().Name + ": " + ex.Message));
                 return false;
             }
         }
