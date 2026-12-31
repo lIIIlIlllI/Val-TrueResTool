@@ -107,7 +107,7 @@ namespace TrueRes
         }
 
         /// <summary>安裝目錄（文件\Val-TrueRes）；環境变量 TRUE_RES_INSTALL_DIR 可覆蓋（測試用）。</summary>
-        static string InstallDir()
+        internal static string InstallDir()
         {
             string env = Environment.GetEnvironmentVariable("TRUE_RES_INSTALL_DIR");
             if (!string.IsNullOrEmpty(env)) return env;
@@ -1642,9 +1642,8 @@ namespace TrueRes
             string step = I18n.T("step_init");
             try
             {
-                string docs = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-                if (string.IsNullOrEmpty(docs)) { Log(I18n.T("install_nodocs")); return; }
-                string targetDir = System.IO.Path.Combine(docs, "Val-TrueRes");
+                string targetDir = Program.InstallDir();
+                if (string.IsNullOrEmpty(targetDir)) { Log(I18n.T("install_nodocs")); return; }
 
                 step = string.Format(I18n.T("step_dir"), targetDir);
                 System.IO.Directory.CreateDirectory(targetDir);
@@ -1739,8 +1738,7 @@ namespace TrueRes
         /// </summary>
         void CheckInstalledReminder()
         {
-            string docs = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-            string targetDir = string.IsNullOrEmpty(docs) ? null : System.IO.Path.Combine(docs, "Val-TrueRes");
+            string targetDir = Program.InstallDir();
             if (targetDir != null && System.IO.Directory.Exists(targetDir))
             {
                 Log(string.Format(I18n.T("remind_log_ok"), targetDir));

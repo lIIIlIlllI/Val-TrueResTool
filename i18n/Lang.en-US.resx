@@ -237,7 +237,7 @@ Manual workaround: copy TrueRes.exe to Documents\Val-TrueRes yourself, then crea
     <value>Language</value>
   </data>
   <data name="theme_follow" xml:space="preserve">
-    <value>System</value>
+    <value>Follow system</value>
   </data>
   <data name="shortcut_name" xml:space="preserve">
     <value>.Val Stretch Tool</value>

@@ -201,7 +201,7 @@
    방법 B(가장 간단, 추천):
    이 프로그램 왼쪽 아래의 '설치 &amp; 바로 만들기' 버튼을 클릭하세요.
    프로그램이 자신을 '문서\Val-TrueRes'에 복사하므로(내 폴더는 항상 쓰기 가능),
-  앞으로는 시작 메뉴 최상단의 '{SHORTCUT}'으로 열면 됩니다.</value>
+    앞으로는 시작 메뉴 최상단의 '{SHORTCUT}'으로 열면 됩니다.</value>
   </data>
   <data name="remind_title1" xml:space="preserve">
     <value>알림(1/2): 프로그램이 문서에 설치되지 않음</value>
@@ -237,7 +237,7 @@
     <value>언어</value>
   </data>
   <data name="theme_follow" xml:space="preserve">
-    <value>시스템</value>
+    <value>시스템 따르기</value>
   </data>
   <data name="shortcut_name" xml:space="preserve">
     <value>.Val스트레칭 도구</value>
@@ -249,13 +249,13 @@
     <value>시작 메뉴 바로가기 이름 변경 실패: {0}</value>
   </data>
   <data name="theme_light" xml:space="preserve">
-    <value>밝게</value>
+    <value>라이트</value>
   </data>
   <data name="theme_dark" xml:space="preserve">
-    <value>어둡게</value>
+    <value>다크</value>
   </data>
   <data name="msg_reminder_failed" xml:space="preserve">
-    <value>리마인더 창을 열 수 없습니다: {0}</value>
+    <value>알림 창을 열 수 없습니다: {0}</value>
   </data>
   <data name="mon_all_disabled" xml:space="preserve">
     <value>모든 모니터가 사용 중지됨({0}/{1})</value>
@@ -428,15 +428,15 @@ CVT-RB(Reduced Blanking, 블랭킹 축소)란?
 불편을 드려 죄송합니다.</value>
   </data>
   <data name="rem_hz_title" xml:space="preserve">
-    <value>새로고침 주기 알림</value>
+    <value>주사율 알림</value>
   </data>
   <data name="rem_hz_short" xml:space="preserve">
     <value>이 해상도는 과거에 최대 {0}Hz까지 감지했지만 이번에는 {1}Hz만 적용되었습니다.</value>
   </data>
   <data name="rem_hz_tip" xml:space="preserve">
     <value>가능한 원인과 제안:
-1. 대상 새로고침 주기가 드라이버 사용자 지정 모드일 수 있습니다: NVIDIA 제어판에서 해당 해상도＋주기의 사용자 지정 해상도를 만드세요 (타이밍은 CVT 또는 CVT-RB 선택 시 블랭킹 감소);
-2. 일부 모니터는 해상도별로 최대 새로고침 주기가 다릅니다 (듀얼 모드, 저해상도 고주기도 정상); 해당 해상도에서 감지된 값을 기준으로 확인하세요;
-3. "수동으로 새로고침 주기 지정"을 체크하고 대상 값을 입력해 강제 시도할 수도 있습니다.</value>
+1. 대상 주사율이 드라이버 사용자 지정 모드일 수 있습니다: NVIDIA 제어판에서 해당 해상도＋주사율의 사용자 지정 해상도를 만드세요 (타이밍은 CVT 또는 CVT-RB 선택 시 블랭킹 감소);
+2. 일부 모니터는 해상도별로 최대 주사율이 다릅니다 (듀얼 모드, 저해상도 고주기도 정상); 해당 해상도에서 감지된 값을 기준으로 확인하세요;
+3. "주사율 수동 지정"을 체크하고 대상 값을 입력해 강제 시도할 수도 있습니다.</value>
   </data>
 </root>

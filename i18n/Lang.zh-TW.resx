@@ -396,7 +396,7 @@ CVT-RB（Reduced Blanking，減少消隱）是什麼？
     <value>檢查更新</value>
   </data>
   <data name="ver_label" xml:space="preserve">
-    <value>當前版本：{0}</value>
+    <value>目前版本：{0}</value>
   </data>
   <data name="upd_title" xml:space="preserve">
     <value>版本更新檢查</value>
