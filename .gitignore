@@ -8,3 +8,4 @@ save_custom_res.json
 # Temp files
 tmp_*
 *.log
+selftest.txt
